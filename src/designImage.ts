@@ -26,6 +26,11 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
+/** Load a tile; if the keyed URL fails, try the keyless fallback URL. */
+function loadTile(src: string, fallbackSrc: string | null): Promise<HTMLImageElement | null> {
+  return loadImage(src).then((img) => (img || !fallbackSrc ? img : loadImage(fallbackSrc)));
+}
+
 function hexToRgba(hex: string, alpha: number): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
@@ -43,6 +48,7 @@ export async function renderDesignImage(
   detail: QuoteDetail,
   width = 1200,
   height = 800,
+  imageryKey = '',
 ): Promise<HTMLCanvasElement> {
   const pins = pinsForDetail(p.pins, detail);
   const points: LatLng[] = [...p.areas.flatMap((a) => a.ring), ...pins.map((x) => x.position)];
@@ -69,7 +75,7 @@ export async function renderDesignImage(
   for (let tx = x0; tx <= x1; tx++) {
     for (let ty = y0; ty <= y1; ty++) {
       jobs.push(
-        loadImage(tileUrl(tz, tx, ty)).then((img) => {
+        loadTile(tileUrl(tz, tx, ty, imageryKey), imageryKey ? tileUrl(tz, tx, ty) : null).then((img) => {
           if (img) ctx.drawImage(img, tx * tilePx - view.origin.x, ty * tilePx - view.origin.y, tilePx, tilePx);
         }),
       );

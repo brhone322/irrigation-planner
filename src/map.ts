@@ -10,7 +10,7 @@ import type { LatLng } from './core/geo';
 import { polygonAreaSqft } from './core/geo';
 import type { Area, Property } from './core/model';
 import { HEAD_COLORS, pinKindInfo } from './core/model';
-import { IMAGERY_ATTRIBUTION, IMAGERY_MAX_NATIVE_ZOOM, IMAGERY_URL } from './imagery';
+import { IMAGERY_ATTRIBUTION, IMAGERY_MAX_NATIVE_ZOOM, imageryUrl } from './imagery';
 
 
 const FLORIDA: L.LatLngExpression = [27.9, -82.4];
@@ -36,22 +36,49 @@ export class MapView {
   private readonly propertyLayer = L.layerGroup();
   private readonly areaLayers = new Map<string, L.Polygon>();
   private cancelMode: (() => void) | null = null;
+  private imagery: L.TileLayer | null = null;
+  private imageryKey: string | null = null;
 
   constructor(el: HTMLElement) {
     this.map = L.map(el, { zoomControl: false, maxZoom: 22 }).setView(FLORIDA, 7);
     L.control.zoom({ position: 'topright' }).addTo(this.map);
 
-    // Esri World Imagery. Keyless use is fine for a demo; for real use,
-    // register a free ArcGIS Location Platform key (see CLAUDE.md).
-    L.tileLayer(IMAGERY_URL, {
+    this.setImageryKey('');
+
+    this.map.pm.setGlobalOptions({ snappable: true, snapDistance: 20 });
+    this.propertyLayer.addTo(this.map);
+  }
+
+  /**
+   * Switch the satellite layer to the keyed Esri endpoint (blank = keyless).
+   * If a keyed layer fails before any tile loads (usually a bad key), it falls
+   * back to keyless imagery and calls `onFallback` once.
+   */
+  setImageryKey(key: string, onFallback?: () => void): void {
+    const trimmed = key.trim();
+    if (trimmed === this.imageryKey) return;
+    this.imageryKey = trimmed;
+    this.useImagery(trimmed, false, onFallback);
+  }
+
+  private useImagery(key: string, fellBack: boolean, onFallback?: () => void): void {
+    this.imagery?.remove();
+    let loaded = false;
+    const layer = L.tileLayer(imageryUrl(fellBack ? '' : key), {
       maxNativeZoom: IMAGERY_MAX_NATIVE_ZOOM,
       maxZoom: 22,
       crossOrigin: true, // same CORS mode as the quote image, so tiles are shared in cache
       attribution: `${IMAGERY_ATTRIBUTION} | Search © OpenStreetMap`,
-    }).addTo(this.map);
-
-    this.map.pm.setGlobalOptions({ snappable: true, snapDistance: 20 });
-    this.propertyLayer.addTo(this.map);
+    });
+    layer.on('tileload', () => { loaded = true; });
+    layer.on('tileerror', () => {
+      // Ignore events from a layer that was already replaced or has loaded tiles.
+      if (layer !== this.imagery || loaded || fellBack || !key) return;
+      this.useImagery(key, true, onFallback);
+      onFallback?.();
+    });
+    layer.addTo(this.map);
+    this.imagery = layer;
   }
 
   center(): LatLng {

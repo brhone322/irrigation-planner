@@ -35,7 +35,7 @@ export function quoteScreen(
 
   // Render the image, then build the PDF right away so tapping Share can open
   // the share sheet immediately (iOS rejects share() if the tap was too long ago).
-  renderDesignImage({ ...q.design, center: p.center }, q.detail)
+  renderDesignImage({ ...q.design, center: p.center }, q.detail, undefined, undefined, s.imageryApiKey)
     .then((canvas) => {
       if (token !== renderToken) return;
       const img = new Image();

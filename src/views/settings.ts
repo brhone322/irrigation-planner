@@ -13,6 +13,8 @@ interface FieldDef {
   get(s: Settings): number | string;
   set(s: Settings, v: number | string): void;
   hint?: string;
+  /** Help line under the field, shown only while `when` is true. */
+  note?: { when(s: Settings): boolean; text: string; href: string };
 }
 
 const price = (label: string, key: keyof Settings['prices']): FieldDef => ({
@@ -32,6 +34,15 @@ const SECTIONS: { title: string; note?: string; fields: FieldDef[] }[] = [
       { label: 'Business name', kind: 'text', get: (s) => s.businessName, set: (s, v) => (s.businessName = String(v)) },
       { label: 'Phone (shown on quotes)', kind: 'tel', get: (s) => s.businessPhone, set: (s, v) => (s.businessPhone = String(v)) },
       { label: 'Quotes valid for (days)', kind: 'number', get: (s) => s.quoteValidDays, set: (s, v) => (s.quoteValidDays = v as number) },
+      {
+        label: 'Imagery API key (optional)', kind: 'text',
+        get: (s) => s.imageryApiKey, set: (s, v) => (s.imageryApiKey = String(v).trim()),
+        note: {
+          when: (s) => !s.imageryApiKey,
+          text: 'A free Esri key is recommended for business use',
+          href: 'https://location.arcgis.com/',
+        },
+      },
     ],
   },
   {
@@ -69,7 +80,7 @@ const SECTIONS: { title: string; note?: string; fields: FieldDef[] }[] = [
 ];
 
 export function settingsPage(settings: Settings, onChange: () => void, onReset: () => void): HTMLElement {
-  const input = (f: FieldDef) => {
+  const input = (f: FieldDef): HTMLElement[] => {
     const raw = f.get(settings);
     const el = h('input', {
       type: f.kind === 'money' || f.kind === 'number' ? 'number' : f.kind,
@@ -91,7 +102,14 @@ export function settingsPage(settings: Settings, onChange: () => void, onReset: 
         onChange();
       },
     });
-    return h('label', { class: 'field' }, h('span', {}, f.label, f.hint ? h('small', {}, ` · ${f.hint}`) : ''), f.kind === 'money' ? h('div', { class: 'money' }, '$', el) : el);
+    const label = h('label', { class: 'field' }, h('span', {}, f.label, f.hint ? h('small', {}, ` · ${f.hint}`) : ''), f.kind === 'money' ? h('div', { class: 'money' }, '$', el) : el);
+    if (!f.note) return [label];
+    const note = f.note;
+    const noteEl = h('p', { class: 'muted' }, note.text, ' ', h('a', { href: note.href, target: '_blank', rel: 'noopener' }, 'location.arcgis.com'));
+    noteEl.hidden = !note.when(settings);
+    // Registered after the save handler above, so `settings` is already updated.
+    el.addEventListener('change', () => { noteEl.hidden = !note.when(settings); });
+    return [label, noteEl];
   };
 
   return h('div', { class: 'page-body' },
@@ -100,7 +118,7 @@ export function settingsPage(settings: Settings, onChange: () => void, onReset: 
       h('section', { class: 'settings-section' },
         h('h3', {}, sec.title),
         sec.note && h('p', { class: 'muted' }, sec.note),
-        sec.fields.map(input),
+        sec.fields.flatMap(input),
       ),
     ),
     h('button', {
