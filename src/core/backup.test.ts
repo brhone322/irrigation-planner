@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backupFileName, buildBackup, mergeProperties, needsBackupNudge, parseBackup, settingsChanged } from './backup';
+import { backupFileName, buildBackup, importMessage, mergeProperties, needsBackupNudge, parseBackup, settingsChanged } from './backup';
 import { newProperty } from './model';
 import type { Property } from './model';
 import { newSavedQuote } from './savedQuote';
@@ -115,5 +115,26 @@ describe('needsBackupNudge', () => {
   it('nudges only after 14 days', () => {
     expect(needsBackupNudge(daysAgo(13), 2, now)).toBe(false);
     expect(needsBackupNudge(daysAgo(15), 2, now)).toBe(true);
+  });
+});
+
+describe('importMessage', () => {
+  it('says nothing new when nothing was written and settings were kept', () => {
+    expect(importMessage({ imported: 0, updated: 0, settingsReplaced: false })).toBe('Nothing new to import');
+  });
+
+  it('says settings were replaced when no property was new or newer', () => {
+    expect(importMessage({ imported: 0, updated: 0, settingsReplaced: true }))
+      .toBe('Settings replaced; no properties were new or newer');
+  });
+
+  it('reports properties imported and updated', () => {
+    expect(importMessage({ imported: 1, updated: 0, settingsReplaced: false })).toBe('Imported 1 property (0 updated)');
+    expect(importMessage({ imported: 3, updated: 2, settingsReplaced: false })).toBe('Imported 3 properties (2 updated)');
+  });
+
+  it('adds the settings note when properties and settings both changed', () => {
+    expect(importMessage({ imported: 2, updated: 1, settingsReplaced: true }))
+      .toBe('Imported 2 properties (1 updated); settings replaced');
   });
 });

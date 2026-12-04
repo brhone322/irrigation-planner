@@ -114,3 +114,15 @@ export function needsBackupNudge(lastBackupAt: string | undefined, propertyCount
   if (!lastBackupAt) return true;
   return now.getTime() - Date.parse(lastBackupAt) > BACKUP_NUDGE_DAYS * 24 * 60 * 60 * 1000;
 }
+
+/** The toast after an import. Says what was written and whether settings were replaced. */
+export function importMessage(s: { imported: number; updated: number; settingsReplaced: boolean }): string {
+  const settings = s.settingsReplaced ? 'settings replaced' : '';
+  if (s.imported === 0) {
+    return s.settingsReplaced
+      ? 'Settings replaced; no properties were new or newer'
+      : 'Nothing new to import';
+  }
+  const n = `Imported ${s.imported} ${s.imported === 1 ? 'property' : 'properties'} (${s.updated} updated)`;
+  return settings ? `${n}; ${settings}` : n;
+}

@@ -18,6 +18,7 @@ import type { GeocodeResult } from './geocode';
 import { geocode } from './geocode';
 import { MapView } from './map';
 import { exportBackup, importBackup } from './backup';
+import { importMessage } from './core/backup';
 import { requestPersistentStorage, store } from './store';
 import { homeSheet } from './views/home';
 import { hidePage, showPage } from './views/page';
@@ -283,9 +284,7 @@ async function showSettings(): Promise<void> {
             state.settings = await store.getSettings();
             applyImageryKey();
           }
-          toast(s.imported === 0
-            ? 'Nothing new to import'
-            : `Imported ${s.imported} ${s.imported === 1 ? 'property' : 'properties'} (${s.updated} updated)`);
+          toast(importMessage(s));
           void showSettings();
         } catch (err) {
           toast((err as Error).message);
