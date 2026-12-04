@@ -1,6 +1,7 @@
 // One-page quote PDF, drawn directly with jsPDF (loaded only when needed,
 // so the app itself stays small), then shared through the phone's share sheet.
 
+import { quoteFootnote } from './core/estimate';
 import type { Property, SavedQuote } from './core/model';
 import { formatMoney } from './core/pricing';
 import type { Settings } from './core/settings';
@@ -37,12 +38,13 @@ export async function buildQuotePdf(p: Property, q: SavedQuote, s: Settings, ima
   doc.addImage(image.toDataURL('image/jpeg', 0.85), 'JPEG', M, y, imgW, imgH);
   y += imgH + 22;
 
-  // Line items
+  // Line items. Cost-plus quotes show group totals only: no quantities.
+  const grouped = q.pricingMode === 'costPlus';
   const colQty = right - 150;
   const colAmt = right;
   doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(90);
   doc.text('ITEM', M, y);
-  doc.text('QTY', colQty, y, { align: 'right' });
+  if (!grouped) doc.text('QTY', colQty, y, { align: 'right' });
   doc.text('AMOUNT', colAmt, y, { align: 'right' });
   y += 6;
   doc.setDrawColor(210).line(M, y, right, y);
@@ -50,7 +52,7 @@ export async function buildQuotePdf(p: Property, q: SavedQuote, s: Settings, ima
   doc.setFont('helvetica', 'normal').setFontSize(11).setTextColor(20);
   for (const item of q.lineItems) {
     doc.text(item.label, M, y);
-    doc.text(String(item.qty), colQty, y, { align: 'right' });
+    if (!grouped) doc.text(String(item.qty), colQty, y, { align: 'right' });
     doc.text(formatMoney(item.total), colAmt, y, { align: 'right' });
     if (item.qty > 1) {
       doc.setFontSize(9).setTextColor(110).text(`${formatMoney(item.unitPrice)} each`, M, y + 11);
@@ -76,6 +78,8 @@ export async function buildQuotePdf(p: Property, q: SavedQuote, s: Settings, ima
   // Footer
   const H = doc.internal.pageSize.getHeight();
   doc.setFontSize(9).setTextColor(110).text(`${DISCLAIMER} Valid until ${validUntil(q, s)}.`, M, H - M);
+  const footnote = quoteFootnote(q);
+  if (footnote) doc.text(footnote, M, H - M - 13);
 
   return doc.output('blob');
 }

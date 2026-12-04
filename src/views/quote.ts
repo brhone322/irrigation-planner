@@ -1,11 +1,13 @@
 // Quote tab (inside the property panel) and the full-screen quote page.
 
-import type { Property, QuoteDetail, SavedQuote } from '../core/model';
+import { chosenOptionId, quoteFootnote } from '../core/estimate';
+import type { Property, QuoteDetail, QuoteDraft, SavedQuote } from '../core/model';
 import type { ControllerChoice, InstallChoices } from '../core/pricing';
 import { formatMoney, installQuote } from '../core/pricing';
 import type { Settings } from '../core/settings';
 import { DISCLAIMER } from '../designImage';
 import { h } from '../dom';
+import { estimateSection } from './estimateSection';
 
 export function defaultDraft(suggestedZones: number): InstallChoices {
   return { zones: suggestedZones, controller: 'basic', backflow: true, rainSensor: true, permit: true };
@@ -32,11 +34,11 @@ export interface QuoteTabCallbacks {
   onCreate(note: string): void;
   onOpen(q: SavedQuote): void;
   onDelete(q: SavedQuote): void;
+  onShareParts(text: string): void;
 }
 
 export function quoteTab(p: Property, s: Settings, suggestedZones: number, cb: QuoteTabCallbacks): HTMLElement {
-  const draft = (p.quoteDraft ??= defaultDraft(suggestedZones));
-  const q = installQuote(draft, s);
+  const draft: QuoteDraft = (p.quoteDraft ??= defaultDraft(suggestedZones));
 
   const check = (label: string, key: 'backflow' | 'rainSensor' | 'permit') =>
     h('label', { class: 'check' },
@@ -51,6 +53,8 @@ export function quoteTab(p: Property, s: Settings, suggestedZones: number, cb: Q
     );
 
   const note = h('textarea', { rows: 2, placeholder: 'Optional note for the customer' });
+  const costPlus = s.pricingMode === 'costPlus';
+  const pricing = costPlus ? estimateSection(p, draft, s, cb) : flatPricing(draft, s);
 
   return h('div', {},
     h('div', { class: 'row space' },
@@ -71,30 +75,17 @@ export function quoteTab(p: Property, s: Settings, suggestedZones: number, cb: Q
       suggestedZones !== draft.zones &&
         h('button', { class: 'btn small', onclick: () => { draft.zones = suggestedZones; cb.onDraftChange(); } }, `Use suggested (${suggestedZones})`),
     ),
-    h('label', { class: 'field' }, h('span', {}, 'Controller'),
-      h('select', {
-        value: draft.controller,
-        onchange: (e: Event) => {
-          draft.controller = (e.target as HTMLSelectElement).value as ControllerChoice;
-          cb.onDraftChange();
-        },
-      },
-        h('option', { value: 'none' }, 'None / keep existing'),
-        h('option', { value: 'basic' }, `Basic (${formatMoney(s.prices.controllerBasic)})`),
-        h('option', { value: 'smart' }, `Wi-Fi smart (${formatMoney(s.prices.controllerSmart)})`),
-      ),
-    ),
+    costPlus ? controllerPicker(draft, s, cb.onDraftChange) : flatControllerPicker(draft, s, cb.onDraftChange),
     h('div', { class: 'checks' },
       check('Backflow preventer', 'backflow'),
       check('Rain sensor', 'rainSensor'),
       check('Permit', 'permit'),
     ),
-    lineItemTable(q.lineItems, q.total),
-    h('p', { class: 'estimate' }, `Estimated time: ${fmtDays(q.workdays)} (${q.laborHours} labor hours)`),
+    pricing.body,
     h('label', { class: 'field' }, h('span', {}, 'Note on quote'), note),
     h('button', {
       class: 'btn primary wide',
-      disabled: q.lineItems.length === 0,
+      disabled: pricing.empty,
       onclick: () => cb.onCreate(note.value.trim()),
     }, 'Create quote'),
     p.quotes.length > 0 && h('h3', {}, 'Quotes'),
@@ -111,18 +102,68 @@ export function quoteTab(p: Property, s: Settings, suggestedZones: number, cb: Q
   );
 }
 
-function lineItemTable(items: SavedQuote['lineItems'], total: number): HTMLElement {
+function flatPricing(draft: InstallChoices, s: Settings): { body: HTMLElement; empty: boolean } {
+  const q = installQuote(draft, s);
+  return {
+    body: h('div', {},
+      lineItemTable(q.lineItems, q.total),
+      h('p', { class: 'estimate' }, `Estimated time: ${fmtDays(q.workdays)} (${q.laborHours} labor hours)`),
+    ),
+    empty: q.lineItems.length === 0,
+  };
+}
+
+function flatControllerPicker(draft: InstallChoices, s: Settings, onChange: () => void): HTMLElement {
+  return h('label', { class: 'field' }, h('span', {}, 'Controller'),
+    h('select', {
+      value: draft.controller,
+      onchange: (e: Event) => {
+        draft.controller = (e.target as HTMLSelectElement).value as ControllerChoice;
+        onChange();
+      },
+    },
+      h('option', { value: 'none' }, 'None / keep existing'),
+      h('option', { value: 'basic' }, `Basic (${formatMoney(s.prices.controllerBasic)})`),
+      h('option', { value: 'smart' }, `Wi-Fi smart (${formatMoney(s.prices.controllerSmart)})`),
+    ),
+  );
+}
+
+/** Cost-plus: pick a controller from the parts catalog. */
+function controllerPicker(draft: QuoteDraft, s: Settings, onChange: () => void): HTMLElement {
+  const type = s.catalog.controller;
+  return h('label', { class: 'field' }, h('span', {}, 'Controller'),
+    h('select', {
+      value: draft.controller === 'none' ? '' : chosenOptionId('controller', draft, s.catalog),
+      onchange: (e: Event) => {
+        const id = (e.target as HTMLSelectElement).value;
+        // `controller` stays meaningful for flat-per-zone mode too.
+        draft.controller = id === '' ? 'none' : id === 'smart' ? 'smart' : 'basic';
+        const overrides = (draft.optionOverrides ??= {});
+        if (id === '' || id === type.defaultOptionId) delete overrides.controller;
+        else overrides.controller = id;
+        onChange();
+      },
+    },
+      h('option', { value: '' }, 'None / keep existing'),
+      type.options.map((o) => h('option', { value: o.id }, o.name)),
+    ),
+  );
+}
+
+/** Cost-plus quotes show group totals only, so they have no quantity column. */
+function lineItemTable(items: SavedQuote['lineItems'], total: number, grouped = false): HTMLElement {
   return h('table', { class: 'lines' },
-    h('thead', {}, h('tr', {}, h('th', {}, 'Item'), h('th', { class: 'num' }, 'Qty'), h('th', { class: 'num' }, 'Amount'))),
+    h('thead', {}, h('tr', {}, h('th', {}, 'Item'), !grouped && h('th', { class: 'num' }, 'Qty'), h('th', { class: 'num' }, 'Amount'))),
     h('tbody', {},
       items.map((i) =>
         h('tr', {},
           h('td', {}, i.label, i.qty > 1 ? h('div', { class: 'muted' }, `${formatMoney(i.unitPrice)} each`) : ''),
-          h('td', { class: 'num' }, String(i.qty)),
+          !grouped && h('td', { class: 'num' }, String(i.qty)),
           h('td', { class: 'num' }, formatMoney(i.total)),
         ),
       ),
-      h('tr', { class: 'total' }, h('td', {}, 'Total'), h('td', {}), h('td', { class: 'num' }, formatMoney(total))),
+      h('tr', { class: 'total' }, h('td', {}, 'Total'), !grouped && h('td', {}), h('td', { class: 'num' }, formatMoney(total))),
     ),
   );
 }
@@ -136,6 +177,7 @@ export interface QuotePageCallbacks {
 
 /** `image` is filled in asynchronously by the caller once rendered. */
 export function quotePage(p: Property, q: SavedQuote, s: Settings, image: HTMLElement, cb: QuotePageCallbacks): HTMLElement {
+  const footnote = quoteFootnote(q);
   const seg = (detail: QuoteDetail, label: string) =>
     h('button', { class: `seg${q.detail === detail ? ' active' : ''}`, onclick: () => cb.onDetailChange(detail) }, label);
 
@@ -167,9 +209,10 @@ export function quotePage(p: Property, q: SavedQuote, s: Settings, image: HTMLEl
         p.phone && h('div', {}, p.phone),
       ),
       image,
-      lineItemTable(q.lineItems, q.total),
+      lineItemTable(q.lineItems, q.total, q.pricingMode === 'costPlus'),
       h('p', { class: 'estimate' }, `Estimated time: ${fmtDays(q.workdays)}`),
       q.note && h('p', {}, q.note),
+      footnote && h('p', { class: 'muted small' }, footnote),
       h('p', { class: 'muted small' }, `${DISCLAIMER} Valid until ${validUntil(q, s)}.`),
     ),
   );

@@ -80,7 +80,7 @@ describe('parseBackup', () => {
     const text = JSON.stringify({ app: 'irrigation-planner', schemaVersion: 1, settings: { businessName: 'Old Co' }, properties: [old] });
     const parsed = parseBackup(text);
 
-    expect(parsed.properties[0]).toMatchObject({ id: 'old', schemaVersion: 3, quotes: [], visits: [] });
+    expect(parsed.properties[0]).toMatchObject({ id: 'old', schemaVersion: 4, quotes: [], visits: [] });
     expect(parsed.settings.businessName).toBe('Old Co');
     expect(parsed.settings.prices).toEqual(DEFAULT_SETTINGS.prices);
   });
