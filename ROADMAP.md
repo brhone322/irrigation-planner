@@ -11,7 +11,7 @@ Statuses: `todo` · `doing` · `PR open` · `done` · `blocked` · `needs you`
 
 | ID | Item | Status | Model | Depends on | Touches |
 |---|---|---|---|---|---|
-| 0.2 | CI on pull requests | todo | Haiku | — | `.github/workflows/` |
+| 0.2 | CI on pull requests | PR open | Haiku | — | `.github/workflows/` |
 | 0.3 | Bump GitHub Actions versions | todo | Haiku | — | `.github/workflows/` |
 | 0.4 | Split `main.ts` into view modules | todo | Sonnet | 0.2 | `src/main.ts`, `src/views/` |
 | 0.5 | Optional imagery API key | todo | Haiku | 0.4 | `src/imagery.ts`, `src/map.ts`, `src/designImage.ts`, settings |
