@@ -87,6 +87,7 @@ export class MapView {
           fillColor: color,
           fillOpacity: 0.35,
           dashArray: a.surface === 'bed' ? '6 6' : undefined,
+          className: 'area-shape', // lets CSS pass taps through while placing/tracing
         },
       );
       poly.bindTooltip(areaLabel(a), { permanent: true, direction: 'center', className: 'area-label' });
@@ -108,7 +109,7 @@ export class MapView {
       const marker = L.marker([pin.position.lat, pin.position.lng], {
         draggable: true,
         icon: L.divIcon({
-          className: '',
+          className: 'equip-pin',
           html: `<div class="pin${pin.id === selectedId ? ' selected' : ''}" style="background:${info.color}">${info.letter}</div>`,
           iconSize: [30, 30],
           iconAnchor: [15, 15],
@@ -153,10 +154,13 @@ export class MapView {
       onDone(ring);
     };
     this.map.on('pm:create', onCreate);
+    const container = this.map.getContainer();
+    container.classList.add('tracing');
     this.map.pm.enableDraw('Polygon', { snappable: true, allowSelfIntersection: false, templineStyle: { color: '#fff' }, hintlineStyle: { color: '#fff', dashArray: '5 5' } });
     this.cancelMode = () => {
       this.map.off('pm:create', onCreate);
       this.map.pm.disableDraw();
+      container.classList.remove('tracing');
     };
   }
 

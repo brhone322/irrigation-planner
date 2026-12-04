@@ -19,6 +19,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 
 #map { position: fixed; inset: 0; background: #222; }
 #map.placing { cursor: crosshair; }
+/* While placing a pin or tracing, existing zones and pins must not catch the
+   tap: it should land on the map underneath (e.g. a valve box inside a zone). */
+#map.placing .area-shape, #map.placing .equip-pin,
+#map.tracing .area-shape, #map.tracing .equip-pin { pointer-events: none; }
 
 /* ---------- top bar ---------- */
 #topbar {
