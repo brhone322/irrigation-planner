@@ -5,7 +5,7 @@ import type { HeadType, Settings } from '../core/settings';
 import { DEFAULT_SETTINGS, HEAD_TYPES } from '../core/settings';
 import { h } from '../dom';
 
-type Kind = 'money' | 'number' | 'text' | 'tel';
+type Kind = 'money' | 'number' | 'text' | 'tel' | 'select';
 
 interface FieldDef {
   label: string;
@@ -13,6 +13,8 @@ interface FieldDef {
   get(s: Settings): number | string;
   set(s: Settings, v: number | string): void;
   hint?: string;
+  /** Choices for a 'select' field, as [value, label]. */
+  options?: [string, string][];
   /** Help line under the field, shown only while `when` is true. */
   note?: { when(s: Settings): boolean; text: string; href: string };
 }
@@ -25,6 +27,10 @@ const labor = (label: string, key: keyof Settings['labor'], hint?: string): Fiel
 });
 const rule = (head: HeadType, key: 'sqftPerZone' | 'gpmPerZone', label: string): FieldDef => ({
   label, kind: 'number', get: (s) => s.zoneRules[head][key], set: (s, v) => (s.zoneRules[head][key] = v as number),
+});
+
+const estimating = (label: string, key: keyof Settings['estimating'], kind: Kind = 'number'): FieldDef => ({
+  label, kind, get: (s) => s.estimating[key], set: (s, v) => (s.estimating[key] = v as number),
 });
 
 const SECTIONS: { title: string; note?: string; fields: FieldDef[] }[] = [
@@ -46,8 +52,40 @@ const SECTIONS: { title: string; note?: string; fields: FieldDef[] }[] = [
     ],
   },
   {
+    title: 'Pricing',
+    fields: [
+      {
+        label: 'Pricing mode', kind: 'select',
+        options: [['costPlus', 'Cost-plus (labor + parts)'], ['perZone', 'Flat per zone']],
+        get: (s) => s.pricingMode, set: (s, v) => (s.pricingMode = v as Settings['pricingMode']),
+      },
+    ],
+  },
+  {
+    title: 'Estimating rules',
+    note: 'Used by cost-plus pricing. Part costs are in the parts catalog.',
+    fields: [
+      estimating('Spray head spacing (ft)', 'sprayHeadSpacingFt'),
+      estimating('Rotor head spacing (ft)', 'rotorHeadSpacingFt'),
+      estimating('Drip tubing per sq ft of bed (ft)', 'dripTubingFtPerSqft'),
+      estimating('Fittings per head', 'fittingsPerHead'),
+      estimating('Mainline routing factor (×)', 'mainlineFactor'),
+      estimating('Mainline fallback (ft)', 'mainlineFallbackFt'),
+      estimating('Wire routing factor (×)', 'wireFactor'),
+      estimating('Wire fallback (ft)', 'wireFallbackFt'),
+      estimating('Spare wire conductors', 'spareConductors'),
+      estimating('Valves per valve box', 'valvesPerBox'),
+      estimating('Labor rate (per hour)', 'laborRate', 'money'),
+      estimating('Hours per head', 'hoursPerHead'),
+      estimating('Hours per 100 ft of trench', 'hoursPer100FtTrench'),
+      estimating('Hours per valve', 'hoursPerValve'),
+      estimating('Setup hours per job', 'setupHours'),
+      estimating('Parts markup (%)', 'markupPercent'),
+    ],
+  },
+  {
     title: 'Install prices',
-    note: 'Per zone includes heads, pipe, valve and labor.',
+    note: 'Used by flat-per-zone pricing (per zone includes heads, pipe, valve and labor). The permit price applies to both modes.',
     fields: [
       price('Per zone', 'perZone'),
       price('Controller, basic', 'controllerBasic'),
@@ -64,7 +102,7 @@ const SECTIONS: { title: string; note?: string; fields: FieldDef[] }[] = [
   {
     title: 'Labor',
     fields: [
-      labor('Hours per zone', 'hoursPerZone', 'Total crew-hours to install one zone'),
+      labor('Hours per zone', 'hoursPerZone', 'Flat-per-zone: crew-hours to install one zone'),
       labor('Crew size', 'crewSize'),
       labor('Hours per workday', 'hoursPerDay'),
     ],
@@ -82,6 +120,16 @@ const SECTIONS: { title: string; note?: string; fields: FieldDef[] }[] = [
 export function settingsPage(settings: Settings, onChange: () => void, onReset: () => void, backup: HTMLElement): HTMLElement {
   const input = (f: FieldDef): HTMLElement[] => {
     const raw = f.get(settings);
+    if (f.kind === 'select') {
+      const select = h('select', {
+        value: raw,
+        onchange: () => {
+          f.set(settings, select.value);
+          onChange();
+        },
+      }, f.options!.map(([value, text]) => h('option', { value }, text)));
+      return [h('label', { class: 'field' }, h('span', {}, f.label), select)];
+    }
     const el = h('input', {
       type: f.kind === 'money' || f.kind === 'number' ? 'number' : f.kind,
       inputmode: f.kind === 'money' || f.kind === 'number' ? 'decimal' : undefined,
@@ -114,6 +162,7 @@ export function settingsPage(settings: Settings, onChange: () => void, onReset: 
 
   return h('div', { class: 'page-body' },
     h('p', { class: 'muted' }, 'These start as placeholder numbers. Replace them with your own; quotes already sent keep their prices.'),
+    h('a', { class: 'btn', href: '#/settings/catalog' }, 'Parts catalog ›'),
     SECTIONS.map((sec) =>
       h('section', { class: 'settings-section' },
         h('h3', {}, sec.title),
@@ -125,7 +174,7 @@ export function settingsPage(settings: Settings, onChange: () => void, onReset: 
     h('button', {
       class: 'btn danger',
       onclick: () => {
-        if (confirm('Reset every setting to the placeholder defaults?')) onReset();
+        if (confirm('Reset every setting, including the parts catalog, to the placeholder defaults?')) onReset();
       },
     }, 'Reset to defaults'),
   );

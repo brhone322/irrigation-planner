@@ -32,7 +32,7 @@ function item(label: string, qty: number, unitPrice: number): LineItem {
   return { label, qty, unitPrice, total: qty * unitPrice };
 }
 
-function workdaysFor(laborHours: number, labor: Settings['labor']): number {
+export function workdaysFor(laborHours: number, labor: Settings['labor']): number {
   const raw = laborHours / Math.max(1, labor.crewSize) / Math.max(1, labor.hoursPerDay);
   return Math.ceil(raw * 2) / 2;
 }

@@ -4,6 +4,7 @@
 // Routing is by URL hash so the phone's back gesture works:
 //   #/                 property list + address search
 //   #/settings         rates and business info
+//   #/settings/catalog parts catalog
 //   #/p/<id>           one property
 //   #/p/<id>/q/<qid>   one saved quote (full-screen page)
 
@@ -18,12 +19,14 @@ import type { GeocodeResult } from './geocode';
 import { geocode } from './geocode';
 import { MapView } from './map';
 import { exportBackup, importBackup } from './backup';
+import { shareText } from './share';
 import { importMessage } from './core/backup';
 import { requestPersistentStorage, store } from './store';
 import { homeSheet } from './views/home';
 import { hidePage, showPage } from './views/page';
 import { propertySheet, type PropertySheetCallbacks, type Tab } from './views/propertySheet';
 import { quoteScreen } from './views/quoteScreen';
+import { catalogPage } from './views/catalog';
 import { backupSection } from './views/backup';
 import { defaultSettingsCopy, settingsPage } from './views/settings';
 import { sheetFrame } from './views/sheet';
@@ -190,8 +193,14 @@ function renderTools(): void {
 
 // ---------- bottom sheet ----------
 
+let sheetShowing = '';
 function renderSheet(): void {
   const sheet = $('sheet');
+  // Redrawing the same tab keeps the scroll position, so editing a line far
+  // down the estimate doesn't jump back to the top.
+  const showing = `${state.property?.id}/${state.tab}`;
+  const scrollTop = showing === sheetShowing ? sheet.querySelector('.sheet-body')?.scrollTop : undefined;
+  sheetShowing = showing;
   sheet.classList.toggle('collapsed', state.sheetCollapsed);
   const p = state.property;
   const content = p
@@ -205,6 +214,8 @@ function renderSheet(): void {
     state.sheetCollapsed = !state.sheetCollapsed;
     renderSheet();
   }));
+  const body = sheet.querySelector('.sheet-body');
+  if (body && scrollTop) body.scrollTop = scrollTop;
 }
 
 async function createProperty(center: LatLng, address: string): Promise<void> {
@@ -237,6 +248,13 @@ function propertyCallbacks(p: Property): PropertySheetCallbacks {
       location.hash = `#/p/${p.id}/q/${q.id}`;
     },
     onOpenQuote: (q) => (location.hash = `#/p/${p.id}/q/${q.id}`),
+    async onShareParts(text) {
+      try {
+        if ((await shareText(text)) === 'copied') toast('Parts list copied');
+      } catch (err) {
+        toast(`Could not share: ${(err as Error).message}`);
+      }
+    },
     onTitleChange: renderTopbar,
     async onDeleteProperty() {
       await store.deleteProperty(p.id);
@@ -317,6 +335,10 @@ async function route(): Promise<void> {
 
   if (location.hash === '#/settings') {
     await showSettings();
+    return;
+  }
+  if (location.hash === '#/settings/catalog') {
+    showPage('Parts catalog', '#/settings', catalogPage(state.settings.catalog, () => void store.saveSettings(state.settings)));
     return;
   }
 

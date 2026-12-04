@@ -1,11 +1,13 @@
 // The data model. Plain JSON-friendly objects so they can be stored
 // on-device now and synced to Google Drive later without conversion.
 
+import type { PartGroup, PartTypeId } from './catalog';
+import type { Estimate } from './estimate';
 import type { LatLng } from './geo';
 import type { InstallChoices, LineItem } from './pricing';
-import type { HeadType } from './settings';
+import type { EstimatingRules, HeadType, PricingMode, Settings } from './settings';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export type PinKind = 'controller' | 'valve' | 'backflow' | 'rainSensor' | 'waterSource' | 'problem' | 'other';
 
@@ -70,6 +72,24 @@ export interface Visit {
   quoteId?: string;
 }
 
+/** A part he adds by hand; marked up with its group like any other part. */
+export interface CustomLine {
+  id: string;
+  label: string;
+  qty: number;
+  unitCost: number; // cents
+  group: PartGroup;
+}
+
+/** The quote form. The optional fields are only used by cost-plus pricing. */
+export interface QuoteDraft extends InstallChoices {
+  /** Quantities he typed; every other line keeps following the map. */
+  qtyOverrides?: Partial<Record<PartTypeId, number>>;
+  /** Catalog options picked for this quote instead of the default. */
+  optionOverrides?: Partial<Record<PartTypeId, string>>;
+  customLines?: CustomLine[];
+}
+
 export interface Property {
   schemaVersion: number;
   id: string;
@@ -84,7 +104,7 @@ export interface Property {
   pins: Pin[];
   areas: Area[];
   /** The quote form as he left it, so it survives switching tabs or apps. */
-  quoteDraft?: InstallChoices;
+  quoteDraft?: QuoteDraft;
   quotes: SavedQuote[];
   /** In the order they were logged; sort with visitsNewestFirst. */
   visits: Visit[];
@@ -107,6 +127,10 @@ export interface SavedQuote {
   number: string;
   createdAt: string;
   choices: InstallChoices;
+  pricingMode: PricingMode;
+  /** Cost-plus only: the parts, rules and group prices behind the line items. */
+  costPlus?: { estimate: Estimate; rules: EstimatingRules; labor: Settings['labor'] };
+  /** What the customer sees: priced items, or group totals for cost-plus. */
   lineItems: LineItem[];
   total: number; // cents
   laborHours: number;
@@ -153,6 +177,10 @@ export function migrateProperty(raw: Property): Property {
   }
   if ((p.schemaVersion ?? 1) < 3) {
     p.visits = p.visits ?? [];
+  }
+  if ((p.schemaVersion ?? 1) < 4) {
+    // Every quote saved before cost-plus pricing was flat per zone.
+    p.quotes = (p.quotes ?? []).map((q) => ({ ...q, pricingMode: q.pricingMode ?? 'perZone' }));
   }
   p.schemaVersion = SCHEMA_VERSION;
   return p;

@@ -16,6 +16,7 @@ export interface PropertySheetCallbacks extends PinsTabCallbacks, DetailsTabCall
   onTab(tab: Tab): void;
   onCreateQuote(note: string): void;
   onOpenQuote(q: SavedQuote): void;
+  onShareParts(text: string): void;
 }
 
 export interface PropertySheetData {
@@ -51,6 +52,7 @@ export function propertySheet(p: Property, data: PropertySheetData, cb: Property
       },
       onCreate: (note) => cb.onCreateQuote(note),
       onOpen: (q) => cb.onOpenQuote(q),
+      onShareParts: (text) => cb.onShareParts(text),
       onDelete(q) {
         p.quotes = p.quotes.filter((x) => x.id !== q.id);
         cb.save();
