@@ -148,17 +148,23 @@ export interface DraftTask {
   qty: number;
 }
 
+/** How many of each task the problem pins call for, by template id. */
+function pinTaskCounts(pins: readonly Pin[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const pin of pins) {
+    if (pin.kind !== 'problem') continue;
+    for (const t of pin.tasks ?? []) counts.set(t.templateId, (counts.get(t.templateId) ?? 0) + t.qty);
+  }
+  return counts;
+}
+
 /**
  * The repair draft's task list, in template order: every task on a problem pin,
  * plus what he added in the form. A pin task taken down to 0 stays listed so it
  * can be put back. Tasks whose template was deleted are left out.
  */
 export function draftTasks(pins: readonly Pin[], draft: RepairDraft | undefined, s: Settings): DraftTask[] {
-  const fromPins = new Map<string, number>();
-  for (const pin of pins) {
-    if (pin.kind !== 'problem') continue;
-    for (const t of pin.tasks ?? []) fromPins.set(t.templateId, (fromPins.get(t.templateId) ?? 0) + t.qty);
-  }
+  const fromPins = pinTaskCounts(pins);
   return s.repairTasks
     .map(({ id, name }) => {
       const pinned = fromPins.get(id) ?? 0;
@@ -173,6 +179,22 @@ export function setDraftQty(draft: RepairDraft, templateId: string, qty: number,
   const change = Math.max(0, qty) - fromPins;
   if (change === 0) delete adjustments[templateId];
   else adjustments[templateId] = change;
+}
+
+/**
+ * Call when pin tasks go away (task removed, pin deleted or retyped). A
+ * reduction can't exceed what the pins still call for, or the excess would
+ * silently cancel tasks pinned later.
+ */
+export function clampReductions(pins: readonly Pin[], draft: RepairDraft | undefined): void {
+  const adjustments = draft?.adjustments;
+  if (!adjustments) return;
+  const fromPins = pinTaskCounts(pins);
+  for (const [templateId, change] of Object.entries(adjustments)) {
+    const clamped = Math.max(change, -(fromPins.get(templateId) ?? 0));
+    if (clamped === 0) delete adjustments[templateId];
+    else adjustments[templateId] = clamped;
+  }
 }
 
 /** Problem-pin tasks that can't be priced because their template was deleted. */

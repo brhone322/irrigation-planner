@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { parseBackup } from './backup';
 import { migrateProperty, newProperty, SCHEMA_VERSION, type Pin, type Property, type RepairDraft } from './model';
 import {
-  addPinTask, draftTasks, orphanedPinTasks, priceTask, removePinTask, repairQuote, setDraftQty,
+  addPinTask, clampReductions, draftTasks, orphanedPinTasks, priceTask, removePinTask, repairQuote, setDraftQty,
 } from './repairs';
-import { newRepairQuote } from './savedQuote';
+import { createQuote, newRepairQuote } from './savedQuote';
 import { DEFAULT_SETTINGS, withDefaults, type Settings } from './settings';
 import { visitFromQuote } from './visits';
 
@@ -114,6 +114,39 @@ describe('pin tasks', () => {
     expect(draft.adjustments).toEqual({});
   });
 
+  it('drops a reduction with its pin task, so a task pinned later is quoted', () => {
+    const s = settings();
+    const first = pin('problem', [{ templateId: 'valve', qty: 1 }]);
+    const second = pin('problem');
+    const pins = [first, second];
+    const draft: RepairDraft = {};
+    setDraftQty(draft, 'valve', 0, 1);
+
+    removePinTask(first, 'valve');
+    clampReductions(pins, draft);
+    addPinTask(second, 'valve', 1);
+
+    expect(draft.adjustments).toEqual({});
+    expect(draftTasks(pins, draft, s).map((t) => [t.templateId, t.qty])).toEqual([['valve', 1]]);
+  });
+
+  it('shrinks a reduction to what the pins still call for, and keeps added tasks', () => {
+    const pins = [
+      pin('problem', [{ templateId: 'valve', qty: 2 }]),
+      pin('problem', [{ templateId: 'valve', qty: 1 }]),
+    ];
+    const draft: RepairDraft = {};
+    setDraftQty(draft, 'valve', 0, 3);
+    setDraftQty(draft, 'rotor', 2, 0);
+
+    pins[0].kind = 'other'; // retyped: its tasks no longer count
+    clampReductions(pins, draft);
+    expect(draft.adjustments).toEqual({ valve: -1, rotor: 2 });
+
+    clampReductions([], draft); // every pin deleted
+    expect(draft.adjustments).toEqual({ rotor: 2 });
+  });
+
   it('counts pin tasks whose template was deleted', () => {
     const s = settings();
     s.repairTasks = s.repairTasks.filter((t) => t.id !== 'valve');
@@ -157,6 +190,41 @@ describe('newRepairQuote', () => {
     expect(q).toEqual(frozen);
     expect(again.total).toBeGreaterThan(q.total);
     expect(again.lineItems[1].label).toBe('Renamed ×9');
+  });
+});
+
+describe('createQuote', () => {
+  const draft = (): RepairDraft => ({
+    adjustments: { sprayHead: -1, rotor: 1 },
+    optionOverrides: { controller: 'smart' },
+  });
+  function property(): Property {
+    const p = newProperty({ lat: 28, lng: -81 });
+    p.pins.push(pin('problem', [{ templateId: 'sprayHead', qty: 1 }]));
+    p.repairDraft = draft();
+    return p;
+  }
+
+  it('clears the repair draft, so the next one starts from the pins alone', () => {
+    const p = property();
+    const s = settings();
+    const q = createQuote(p, 'repair', s, '');
+
+    expect(p.quotes).toEqual([q]);
+    expect(q.lineItems.map((i) => i.label)).toEqual(['Service call', 'Replace rotor']);
+    expect(p.repairDraft).toBeUndefined();
+    expect(createQuote(p, 'repair', s, '').lineItems.map((i) => i.label)).toEqual(['Service call', 'Replace spray head']);
+    expect(q.lineItems.map((i) => i.label)).toEqual(['Service call', 'Replace rotor']);
+  });
+
+  it('keeps both forms when the quote is an install', () => {
+    const p = property();
+    p.quoteDraft = { zones: 2, controller: 'basic', backflow: true, rainSensor: false, permit: false };
+    const quoteDraft = structuredClone(p.quoteDraft);
+
+    expect(createQuote(p, 'install', settings(), '').kind).toBe('install');
+    expect(p.quoteDraft).toEqual(quoteDraft);
+    expect(p.repairDraft).toEqual(draft());
   });
 });
 

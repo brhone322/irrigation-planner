@@ -1,7 +1,7 @@
 // Turns a property's install or repair draft into a frozen SavedQuote.
 
 import { customerLines, estimateQuote } from './estimate';
-import { newId, quoteNumber, type Property, type SavedQuote } from './model';
+import { newId, quoteNumber, type Property, type QuoteKind, type SavedQuote } from './model';
 import { installQuote } from './pricing';
 import { draftTasks, repairQuote } from './repairs';
 import type { Settings } from './settings';
@@ -56,4 +56,15 @@ export function newRepairQuote(p: Property, s: Settings, note: string): SavedQuo
     note,
     design: structuredClone({ areas: p.areas, pins: p.pins }),
   };
+}
+
+/**
+ * Create a quote and keep it on the property. A repair is a one-off job, so its
+ * draft is cleared; the install form stays as he left it.
+ */
+export function createQuote(p: Property, kind: QuoteKind, s: Settings, note: string): SavedQuote {
+  const quote = kind === 'repair' ? newRepairQuote(p, s, note) : newSavedQuote(p, s, note);
+  p.quotes.push(quote);
+  if (kind === 'repair') delete p.repairDraft;
+  return quote;
 }

@@ -13,7 +13,7 @@ import './style.css';
 import type { LatLng } from './core/geo';
 import type { Area, Pin, PinKind, Property, SavedQuote } from './core/model';
 import { newId, newProperty } from './core/model';
-import { newRepairQuote, newSavedQuote } from './core/savedQuote';
+import { createQuote } from './core/savedQuote';
 import type { Settings } from './core/settings';
 import { visitFromQuote } from './core/visits';
 import { $, toast } from './dom';
@@ -245,9 +245,7 @@ function propertyCallbacks(p: Property): PropertySheetCallbacks {
       renderSheet();
     },
     onCreateQuote(kind, note) {
-      const create = kind === 'repair' ? newRepairQuote : newSavedQuote;
-      const q = create(p, state.settings, note);
-      p.quotes.push(q);
+      const q = createQuote(p, kind, state.settings, note);
       saveNow();
       location.hash = `#/p/${p.id}/q/${q.id}`;
     },

@@ -1,7 +1,7 @@
 // Pins tab: one editable card per pin.
 
 import { PIN_KINDS, pinKindInfo, type Pin, type PinKind, type Property } from '../core/model';
-import { addPinTask, removePinTask, type RepairTaskTemplate } from '../core/repairs';
+import { addPinTask, clampReductions, removePinTask, type RepairTaskTemplate } from '../core/repairs';
 import { h, toast } from '../dom';
 import { field, type EditCallbacks } from './common';
 
@@ -28,6 +28,7 @@ export function pinsTab(
             onclick: () => {
               if (!confirm(`Delete this ${info.label.toLowerCase()} pin?`)) return;
               p.pins = p.pins.filter((x) => x.id !== pin.id);
+              clampReductions(p.pins, p.repairDraft);
               cb.save();
               cb.select(undefined);
             },
@@ -37,6 +38,7 @@ export function pinsTab(
           value: pin.kind,
           onchange: (e: Event) => {
             pin.kind = (e.target as HTMLSelectElement).value as PinKind;
+            clampReductions(p.pins, p.repairDraft);
             cb.save();
             cb.redrawMap();
             cb.rerender();
@@ -46,7 +48,7 @@ export function pinsTab(
           rows: 2, placeholder: 'e.g. valves 1–3, lid under mulch by AC unit',
           oninput: (e: Event) => { pin.note = (e.target as HTMLTextAreaElement).value; cb.saveSoon(); },
         }, pin.note)),
-        pin.kind === 'problem' && repairTasks(pin, templates, cb),
+        pin.kind === 'problem' && repairTasks(p, pin, templates, cb),
         h('p', { class: 'muted' }, 'Drag the pin on the map to move it.'),
       );
     }),
@@ -54,7 +56,7 @@ export function pinsTab(
 }
 
 /** A problem spot's repair tasks, which start his next repair quote. */
-function repairTasks(pin: Pin, templates: readonly RepairTaskTemplate[], cb: PinsTabCallbacks): HTMLElement {
+function repairTasks(p: Property, pin: Pin, templates: readonly RepairTaskTemplate[], cb: PinsTabCallbacks): HTMLElement {
   const changed = () => {
     cb.save();
     cb.rerender();
@@ -72,6 +74,7 @@ function repairTasks(pin: Pin, templates: readonly RepairTaskTemplate[], cb: Pin
           class: 'btn small danger',
           onclick: () => {
             removePinTask(pin, t.templateId);
+            clampReductions(p.pins, p.repairDraft);
             changed();
           },
         }, 'Remove'),
