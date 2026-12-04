@@ -15,7 +15,7 @@ Statuses: `todo` · `doing` · `PR open` · `done` · `blocked` · `needs you`
 | 0.3 | Bump GitHub Actions versions | done | Haiku | — | `.github/workflows/` |
 | 0.4 | Split `main.ts` into view modules | done | Sonnet | 0.2 | `src/main.ts`, `src/views/` |
 | 0.5 | Optional imagery API key | PR open | Haiku | 0.4 | `src/imagery.ts`, `src/map.ts`, `src/designImage.ts`, settings |
-| 1.2 | Backup export / import (JSON) | todo | Haiku | 0.4 | `src/store.ts`, settings view |
+| 1.2 | Backup export / import (JSON) | PR open | Haiku | 0.4 | `src/store.ts`, settings view |
 | — | **Stop: ask the owner before continuing** | | | | |
 | 2.2 | Visit log | todo | Sonnet | 0.4 | model, store, new view |
 | P1 | Parts list v1 — [spec](docs/specs/parts-list.md) | todo | Sonnet | 0.4 | `src/core/`, quote + settings views |
