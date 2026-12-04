@@ -5,7 +5,7 @@ import type { LatLng } from './geo';
 import type { InstallChoices, LineItem } from './pricing';
 import type { HeadType } from './settings';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export type PinKind = 'controller' | 'valve' | 'backflow' | 'rainSensor' | 'waterSource' | 'problem' | 'other';
 
@@ -50,6 +50,26 @@ export interface Area {
   note: string;
 }
 
+export type VisitType = 'install' | 'repair' | 'inspection' | 'timer' | 'other';
+
+export const VISIT_TYPES: { type: VisitType; label: string }[] = [
+  { type: 'install', label: 'Install' },
+  { type: 'repair', label: 'Repair' },
+  { type: 'inspection', label: 'Inspection' },
+  { type: 'timer', label: 'Timer' },
+  { type: 'other', label: 'Other' },
+];
+
+export interface Visit {
+  id: string;
+  /** Local calendar date, YYYY-MM-DD. */
+  date: string;
+  type: VisitType;
+  notes: string;
+  /** The saved quote this visit carried out, if any. */
+  quoteId?: string;
+}
+
 export interface Property {
   schemaVersion: number;
   id: string;
@@ -66,6 +86,8 @@ export interface Property {
   /** The quote form as he left it, so it survives switching tabs or apps. */
   quoteDraft?: InstallChoices;
   quotes: SavedQuote[];
+  /** In the order they were logged; sort with visitsNewestFirst. */
+  visits: Visit[];
   createdAt: string;
   updatedAt: string;
 }
@@ -113,6 +135,7 @@ export function newProperty(center: LatLng, address = ''): Property {
     pins: [],
     areas: [],
     quotes: [],
+    visits: [],
     createdAt: now,
     updatedAt: now,
   };
@@ -127,6 +150,9 @@ export function migrateProperty(raw: Property): Property {
   const p = { ...raw };
   if ((p.schemaVersion ?? 1) < 2) {
     p.quotes = p.quotes ?? [];
+  }
+  if ((p.schemaVersion ?? 1) < 3) {
+    p.visits = p.visits ?? [];
   }
   p.schemaVersion = SCHEMA_VERSION;
   return p;

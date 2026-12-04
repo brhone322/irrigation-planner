@@ -8,8 +8,9 @@ import { detailsTab, type DetailsTabCallbacks } from './detailsTab';
 import { pinsTab, type PinsTabCallbacks } from './pinsTab';
 import { quoteTab } from './quote';
 import { summaryTab, zoningFor } from './summaryTab';
+import { visitsTab } from './visitsTab';
 
-export type Tab = 'summary' | 'areas' | 'pins' | 'quote' | 'details';
+export type Tab = 'summary' | 'areas' | 'pins' | 'quote' | 'visits' | 'details';
 
 export interface PropertySheetCallbacks extends PinsTabCallbacks, DetailsTabCallbacks {
   onTab(tab: Tab): void;
@@ -30,6 +31,7 @@ export function propertySheet(p: Property, data: PropertySheetData, cb: Property
     ['areas', `Areas (${p.areas.length})`],
     ['pins', `Pins (${p.pins.length})`],
     ['quote', 'Quote'],
+    ['visits', 'Visits'],
     ['details', 'Details'],
   ];
   const tabBar = h('nav', { class: 'tabs' },
@@ -56,6 +58,7 @@ export function propertySheet(p: Property, data: PropertySheetData, cb: Property
       },
     }));
   }
+  if (tab === 'visits') body.append(visitsTab(p, cb));
   if (tab === 'details') body.append(detailsTab(p, cb));
   return h('div', { class: 'sheet-inner' }, tabBar, body);
 }

@@ -74,7 +74,8 @@ function isProperty(v: unknown): boolean {
     && typeof v.updatedAt === 'string'
     && Array.isArray(v.pins)
     && Array.isArray(v.areas)
-    && (v.quotes === undefined || Array.isArray(v.quotes));
+    && (v.quotes === undefined || Array.isArray(v.quotes))
+    && (v.visits === undefined || Array.isArray(v.visits));
 }
 
 export interface MergeResult {

@@ -58,11 +58,12 @@ describe('parseBackup', () => {
     expect(() => parseBackup(text)).toThrow('newer version');
   });
 
-  it('round-trips properties with saved quotes and settings', () => {
+  it('round-trips properties with saved quotes, visits and settings', () => {
     const p = prop('p1', '2026-02-01T00:00:00.000Z', { customerName: 'Pat' });
     p.quoteDraft = { zones: 3, controller: 'smart', backflow: true, rainSensor: false, permit: true };
     p.areas.push({ id: 'area', ring: [], surface: 'turf', headType: 'rotor', note: '' });
     p.quotes.push(newSavedQuote(p, structuredClone(DEFAULT_SETTINGS), 'thanks'));
+    p.visits.push({ id: 'v1', date: '2026-01-15', type: 'repair', notes: 'replaced head' });
     const settings = { ...structuredClone(DEFAULT_SETTINGS), businessName: 'Sunny Sprinklers' };
 
     const text = JSON.stringify(buildBackup([p], settings, new Date('2026-02-02T12:00:00Z')));
@@ -71,6 +72,7 @@ describe('parseBackup', () => {
     expect(parsed.settings).toEqual(settings);
     expect(parsed.properties).toEqual([p]);
     expect(parsed.properties[0].quotes[0].note).toBe('thanks');
+    expect(parsed.properties[0].visits).toEqual(p.visits);
   });
 
   it('migrates an older property record and fills in missing settings', () => {
@@ -78,7 +80,7 @@ describe('parseBackup', () => {
     const text = JSON.stringify({ app: 'irrigation-planner', schemaVersion: 1, settings: { businessName: 'Old Co' }, properties: [old] });
     const parsed = parseBackup(text);
 
-    expect(parsed.properties[0]).toMatchObject({ id: 'old', schemaVersion: 2, quotes: [] });
+    expect(parsed.properties[0]).toMatchObject({ id: 'old', schemaVersion: 3, quotes: [], visits: [] });
     expect(parsed.settings.businessName).toBe('Old Co');
     expect(parsed.settings.prices).toEqual(DEFAULT_SETTINGS.prices);
   });
