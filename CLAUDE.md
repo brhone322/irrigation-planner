@@ -23,7 +23,9 @@ src/core/      Pure logic: no DOM, no Leaflet. Fully unit tested.
   mercator.ts  Web Mercator projection + fitView (frames the quote image)
   model.ts     Property / Pin / Area / SavedQuote types (plain JSON) + migration
   savedQuote.ts  newSavedQuote: quote draft -> frozen SavedQuote
+  backup.ts    Backup file: build, validate, merge by id, 14-day backup nudge
 src/store.ts   Storage boundary (IndexedDB today; Google Drive sync later)
+src/backup.ts  Backup export/import: store + share steps around core/backup.ts
 src/map.ts     All Leaflet + Geoman code, behind the MapView class
 src/leaflet-setup.ts  Exposes Leaflet as window.L for Geoman (import first)
 src/main.ts    App controller: state, saving, hash routing; hands data to views/
@@ -43,8 +45,10 @@ src/views/     Screens and panel parts, each built from data + callbacks
   sheet.ts          Bottom sheet frame with the collapse handle
   page.ts           Full-screen page frame with Back (settings, quote)
   settings.ts       Settings screen: business info, prices, labor, zone rules
+  backup.ts         Settings → Backup section: last backup, export, import
 src/designImage.ts  Draws the customer design image on a canvas (tiles + zones + pins)
-src/pdf.ts     One-page quote PDF (jsPDF, lazy-loaded) + share sheet / download
+src/pdf.ts     One-page quote PDF (jsPDF, lazy-loaded)
+src/share.ts   Share sheet on phones, download on desktop (used by PDF and backup)
 src/imagery.ts Satellite tile source, shared by the map and the quote image
 src/dom.ts     Tiny h() element helper (no UI framework, on purpose)
 src/geocode.ts Address search (OpenStreetMap Nominatim)

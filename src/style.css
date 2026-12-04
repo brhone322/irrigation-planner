@@ -107,6 +107,7 @@ body:has(#sheet.collapsed) #tools { --sheet-h: 56px; }
 .card.link:active { background: #f3f4f6; }
 .card-title { font-weight: 600; margin-bottom: 4px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
 .muted { color: var(--muted); font-size: 14px; }
+.warn { color: #b45309; font-size: 14px; }
 
 .fields { display: grid; grid-template-columns: 1fr 1fr 80px; gap: 8px; }
 .field { display: flex; flex-direction: column; gap: 3px; margin: 6px 0; font-size: 13px; color: var(--muted); }

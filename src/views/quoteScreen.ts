@@ -5,7 +5,8 @@ import type { Property, QuoteDetail, SavedQuote } from '../core/model';
 import type { Settings } from '../core/settings';
 import { renderDesignImage } from '../designImage';
 import { h, toast } from '../dom';
-import { buildQuotePdf, quoteFileName, sharePdf } from '../pdf';
+import { buildQuotePdf, quoteFileName } from '../pdf';
+import { shareFile } from '../share';
 import { quotePage } from './quote';
 
 let renderToken = 0;
@@ -25,7 +26,7 @@ export function quoteScreen(
     async onShare() {
       if (!pdf) return toast('Still preparing the PDF…');
       try {
-        const result = await sharePdf(await pdf, quoteFileName(p, q));
+        const result = await shareFile(await pdf, quoteFileName(p, q), 'application/pdf');
         if (result === 'downloaded') toast('PDF downloaded');
       } catch (err) {
         toast(`Could not share: ${(err as Error).message}`);
