@@ -24,6 +24,7 @@ src/core/      Pure logic: no DOM, no Leaflet. Fully unit tested.
   model.ts     Property / Pin / Area / SavedQuote types (plain JSON) + migration
   savedQuote.ts  newSavedQuote: quote draft -> frozen SavedQuote
   backup.ts    Backup file: build, validate, merge by id, 14-day backup nudge
+  visits.ts    Visit log order and date formatting
 src/store.ts   Storage boundary (IndexedDB today; Google Drive sync later)
 src/backup.ts  Backup export/import: store + share steps around core/backup.ts
 src/map.ts     All Leaflet + Geoman code, behind the MapView class
@@ -35,6 +36,7 @@ src/views/     Screens and panel parts, each built from data + callbacks
   summaryTab.ts     Summary tab: square footage and suggested zones
   areasTab.ts       Areas tab: one editable card per traced area
   pinsTab.ts        Pins tab: one editable card per pin
+  visitsTab.ts      Visits tab: log, edit and delete visits
   detailsTab.ts     Details tab: customer info, water supply, notes, delete
   quote.ts          Quote tab (in the panel) and the quote page layout
   quoteScreen.ts    Quote page async work: design image, PDF, share
