@@ -22,10 +22,27 @@ src/core/      Pure logic: no DOM, no Leaflet. Fully unit tested.
   geo.ts       polygonAreaSqft
   mercator.ts  Web Mercator projection + fitView (frames the quote image)
   model.ts     Property / Pin / Area / SavedQuote types (plain JSON) + migration
+  savedQuote.ts  newSavedQuote: quote draft -> frozen SavedQuote
 src/store.ts   Storage boundary (IndexedDB today; Google Drive sync later)
 src/map.ts     All Leaflet + Geoman code, behind the MapView class
-src/main.ts    UI controller: state, top bar, tools, bottom sheet, hash routing
-src/views/     settings.ts (Settings screen), quote.ts (Quote tab + quote page)
+src/leaflet-setup.ts  Exposes Leaflet as window.L for Geoman (import first)
+src/main.ts    App controller: state, saving, hash routing; hands data to views/
+src/style.css  All styles
+src/views/     Screens and panel parts, each built from data + callbacks
+  propertySheet.ts  Property panel: tab bar and whichever tab is open
+  summaryTab.ts     Summary tab: square footage and suggested zones
+  areasTab.ts       Areas tab: one editable card per traced area
+  pinsTab.ts        Pins tab: one editable card per pin
+  detailsTab.ts     Details tab: customer info, water supply, notes, delete
+  quote.ts          Quote tab (in the panel) and the quote page layout
+  quoteScreen.ts    Quote page async work: design image, PDF, share
+  common.ts         Shared bits for the property tabs (callbacks, field, fmtSqft)
+  home.ts           Home panel: search results and saved properties
+  topbar.ts         Top bar: address search, or title and Back in a property
+  tools.ts          Floating map tools: + Pin, Trace area, banners
+  sheet.ts          Bottom sheet frame with the collapse handle
+  page.ts           Full-screen page frame with Back (settings, quote)
+  settings.ts       Settings screen: business info, prices, labor, zone rules
 src/designImage.ts  Draws the customer design image on a canvas (tiles + zones + pins)
 src/pdf.ts     One-page quote PDF (jsPDF, lazy-loaded) + share sheet / download
 src/imagery.ts Satellite tile source, shared by the map and the quote image
