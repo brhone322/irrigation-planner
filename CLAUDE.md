@@ -25,6 +25,8 @@ src/core/      Pure logic: no DOM, no Leaflet. Fully unit tested.
   savedQuote.ts  newSavedQuote: quote draft -> frozen SavedQuote
   backup.ts    Backup file: build, validate, merge by id, 14-day backup nudge
   visits.ts    Visit log order and date formatting
+  catalog.ts   Parts catalog: part types, his options and costs (placeholders)
+  estimate.ts  estimateQuote: areas + pins -> parts, labor, grouped prices
 src/store.ts   Storage boundary (IndexedDB today; Google Drive sync later)
 src/backup.ts  Backup export/import: store + share steps around core/backup.ts
 src/map.ts     All Leaflet + Geoman code, behind the MapView class
@@ -40,6 +42,8 @@ src/views/     Screens and panel parts, each built from data + callbacks
   detailsTab.ts     Details tab: customer info, water supply, notes, delete
   quote.ts          Quote tab (in the panel) and the quote page layout
   quoteScreen.ts    Quote page async work: design image, PDF, share
+  estimateSection.ts  Cost-plus part of the Quote tab: editable parts list
+  catalog.ts        Parts catalog page: options, costs, default per part type
   common.ts         Shared bits for the property tabs (callbacks, field, fmtSqft)
   home.ts           Home panel: search results and saved properties
   topbar.ts         Top bar: address search, or title and Back in a property
