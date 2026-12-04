@@ -13,7 +13,7 @@ Statuses: `todo` · `doing` · `PR open` · `done` · `blocked` · `needs you`
 |---|---|---|---|---|---|
 | 0.2 | CI on pull requests | PR open | Haiku | — | `.github/workflows/` |
 | 0.3 | Bump GitHub Actions versions | todo | Haiku | — | `.github/workflows/` |
-| 0.4 | Split `main.ts` into view modules | todo | Sonnet | 0.2 | `src/main.ts`, `src/views/` |
+| 0.4 | Split `main.ts` into view modules | PR open | Sonnet | 0.2 | `src/main.ts`, `src/views/` |
 | 0.5 | Optional imagery API key | todo | Haiku | 0.4 | `src/imagery.ts`, `src/map.ts`, `src/designImage.ts`, settings |
 | 1.2 | Backup export / import (JSON) | todo | Haiku | 0.4 | `src/store.ts`, settings view |
 | — | **Stop: ask the owner before continuing** | | | | |
