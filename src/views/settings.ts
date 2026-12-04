@@ -63,7 +63,7 @@ const SECTIONS: { title: string; note?: string; fields: FieldDef[] }[] = [
   },
   {
     title: 'Estimating rules',
-    note: 'Used by cost-plus pricing. Part costs are in the parts catalog.',
+    note: 'Used by cost-plus pricing; the labor rate and markup also price repairs. Part costs are in the parts catalog.',
     fields: [
       estimating('Spray head spacing (ft)', 'sprayHeadSpacingFt'),
       estimating('Rotor head spacing (ft)', 'rotorHeadSpacingFt'),
@@ -97,7 +97,8 @@ const SECTIONS: { title: string; note?: string; fields: FieldDef[] }[] = [
   },
   {
     title: 'Repair prices',
-    fields: [price('Service call', 'serviceCall'), price('Head replacement (each)', 'headReplacement'), price('Valve rebuild (each)', 'valveRebuild')],
+    note: 'The service call is added once to every repair quote. Task prices come from Repair tasks.',
+    fields: [price('Service call', 'serviceCall')],
   },
   {
     title: 'Labor',
@@ -162,7 +163,10 @@ export function settingsPage(settings: Settings, onChange: () => void, onReset: 
 
   return h('div', { class: 'page-body' },
     h('p', { class: 'muted' }, 'These start as placeholder numbers. Replace them with your own; quotes already sent keep their prices.'),
-    h('a', { class: 'btn', href: '#/settings/catalog' }, 'Parts catalog ›'),
+    h('div', { class: 'row' },
+      h('a', { class: 'btn', href: '#/settings/catalog' }, 'Parts catalog ›'),
+      h('a', { class: 'btn', href: '#/settings/repairs' }, 'Repair tasks ›'),
+    ),
     SECTIONS.map((sec) =>
       h('section', { class: 'settings-section' },
         h('h3', {}, sec.title),
@@ -174,7 +178,7 @@ export function settingsPage(settings: Settings, onChange: () => void, onReset: 
     h('button', {
       class: 'btn danger',
       onclick: () => {
-        if (confirm('Reset every setting, including the parts catalog, to the placeholder defaults?')) onReset();
+        if (confirm('Reset every setting, including the parts catalog and repair tasks, to the placeholder defaults?')) onReset();
       },
     }, 'Reset to defaults'),
   );

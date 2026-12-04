@@ -5,6 +5,7 @@
 //   #/                 property list + address search
 //   #/settings         rates and business info
 //   #/settings/catalog parts catalog
+//   #/settings/repairs repair task templates
 //   #/p/<id>           one property
 //   #/p/<id>/q/<qid>   one saved quote (full-screen page)
 
@@ -12,8 +13,9 @@ import './style.css';
 import type { LatLng } from './core/geo';
 import type { Area, Pin, PinKind, Property, SavedQuote } from './core/model';
 import { newId, newProperty } from './core/model';
-import { newSavedQuote } from './core/savedQuote';
+import { newRepairQuote, newSavedQuote } from './core/savedQuote';
 import type { Settings } from './core/settings';
+import { visitFromQuote } from './core/visits';
 import { $, toast } from './dom';
 import type { GeocodeResult } from './geocode';
 import { geocode } from './geocode';
@@ -27,6 +29,7 @@ import { hidePage, showPage } from './views/page';
 import { propertySheet, type PropertySheetCallbacks, type Tab } from './views/propertySheet';
 import { quoteScreen } from './views/quoteScreen';
 import { catalogPage } from './views/catalog';
+import { repairTasksPage } from './views/repairTasks';
 import { backupSection } from './views/backup';
 import { defaultSettingsCopy, settingsPage } from './views/settings';
 import { sheetFrame } from './views/sheet';
@@ -241,8 +244,9 @@ function propertyCallbacks(p: Property): PropertySheetCallbacks {
       state.sheetCollapsed = false;
       renderSheet();
     },
-    onCreateQuote(note) {
-      const q = newSavedQuote(p, state.settings, note);
+    onCreateQuote(kind, note) {
+      const create = kind === 'repair' ? newRepairQuote : newSavedQuote;
+      const q = create(p, state.settings, note);
       p.quotes.push(q);
       saveNow();
       location.hash = `#/p/${p.id}/q/${q.id}`;
@@ -318,11 +322,18 @@ function applyImageryKey(): void {
 }
 
 function showQuote(p: Property, q: SavedQuote): void {
-  showPage(`Quote #${q.number}`, `#/p/${p.id}`, quoteScreen(p, q, state.settings, (detail) => {
-    q.detail = detail;
-    saveNow();
-    showQuote(p, q);
-  }));
+  showPage(`Quote #${q.number}`, `#/p/${p.id}`, quoteScreen(p, q, state.settings,
+    (detail) => {
+      q.detail = detail;
+      saveNow();
+      showQuote(p, q);
+    },
+    () => {
+      p.visits.push(visitFromQuote(q));
+      saveNow();
+      toast('Visit logged');
+    },
+  ));
 }
 
 // ---------- routing ----------
@@ -339,6 +350,11 @@ async function route(): Promise<void> {
   }
   if (location.hash === '#/settings/catalog') {
     showPage('Parts catalog', '#/settings', catalogPage(state.settings.catalog, () => void store.saveSettings(state.settings)));
+    return;
+  }
+
+  if (location.hash === '#/settings/repairs') {
+    showPage('Repair tasks', '#/settings', repairTasksPage(state.settings, () => void store.saveSettings(state.settings)));
     return;
   }
 

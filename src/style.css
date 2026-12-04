@@ -189,6 +189,9 @@ table.lines .muted { font-size: 12px; }
 }
 .part input { width: 84px; flex: none; }
 .part select { min-width: 0; }
+.segmented.kind-switch { display: flex; margin: 4px 0 8px; } /* beats .segmented below */
+.kind-switch .seg { flex: 1; }
+.part.row { margin: 0; }
 .badge { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600; }
 .custom-line { margin: 8px 0; }
 .custom-line summary { display: inline-block; list-style: none; }

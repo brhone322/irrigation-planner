@@ -1,7 +1,7 @@
 // Visit log ordering and dates. Dates are plain YYYY-MM-DD strings, never run
 // through `new Date(string)`, which reads them as UTC and shows the day before.
 
-import type { Visit } from './model';
+import { newId, type SavedQuote, type Visit } from './model';
 
 /** A new array, latest date first; on the same date, the one logged last comes first. */
 export function visitsNewestFirst(visits: readonly Visit[]): Visit[] {
@@ -17,6 +17,11 @@ export function localDate(now = new Date()): string {
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   const dd = String(now.getDate()).padStart(2, '0');
   return `${now.getFullYear()}-${mm}-${dd}`;
+}
+
+/** The visit that carried out a quote, dated today. */
+export function visitFromQuote(q: Pick<SavedQuote, 'id' | 'number' | 'kind'>, now = new Date()): Visit {
+  return { id: newId(), date: localDate(now), type: q.kind, notes: `Quote #${q.number}`, quoteId: q.id };
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

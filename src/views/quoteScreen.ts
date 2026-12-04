@@ -16,6 +16,7 @@ export function quoteScreen(
   q: SavedQuote,
   s: Settings,
   onDetailChange: (detail: QuoteDetail) => void,
+  onLogVisit: () => void,
 ): HTMLElement {
   const token = ++renderToken;
   const imageBox = h('div', { class: 'design-img' }, h('p', { class: 'muted' }, 'Drawing the design…'));
@@ -23,6 +24,7 @@ export function quoteScreen(
 
   const page = quotePage(p, q, s, imageBox, {
     onDetailChange,
+    onLogVisit,
     async onShare() {
       if (!pdf) return toast('Still preparing the PDF…');
       try {

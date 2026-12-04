@@ -6,7 +6,7 @@ import type { Property, SavedQuote } from './core/model';
 import { formatMoney } from './core/pricing';
 import type { Settings } from './core/settings';
 import { DISCLAIMER } from './designImage';
-import { fmtDate, fmtDays, validUntil } from './views/quote';
+import { fmtDate, fmtDays, hidesQty, validUntil } from './views/quote';
 
 export async function buildQuotePdf(p: Property, q: SavedQuote, s: Settings, image: HTMLCanvasElement): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
@@ -32,14 +32,20 @@ export async function buildQuotePdf(p: Property, q: SavedQuote, s: Settings, ima
   forLines.forEach((line, i) => doc.text(line, M, y + 15 + i * 14));
   y += 15 + Math.max(forLines.length, 1) * 14 + 8;
 
-  // Design image
-  const imgW = right - M;
-  const imgH = (imgW * image.height) / image.width;
-  doc.addImage(image.toDataURL('image/jpeg', 0.85), 'JPEG', M, y, imgW, imgH);
+  // Line items. Cost-plus and repair quotes have no quantity column.
+  const grouped = hidesQty(q);
+  const H = doc.internal.pageSize.getHeight();
+  const noteLines = q.note ? (doc.setFontSize(11).splitTextToSize(q.note, right - M) as string[]) : [];
+
+  // Design image, shrunk when a long list of lines needs the room to stay on one page.
+  const fullW = right - M;
+  const below = 92 + q.lineItems.reduce((sum, i) => sum + (i.qty > 1 ? 29 : 18), 0) + noteLines.length * 14;
+  const room = H - M - 24 - y - below;
+  const imgH = Math.max(160, Math.min((fullW * image.height) / image.width, room));
+  const imgW = (imgH * image.width) / image.height;
+  doc.addImage(image.toDataURL('image/jpeg', 0.85), 'JPEG', M + (fullW - imgW) / 2, y, imgW, imgH);
   y += imgH + 22;
 
-  // Line items. Cost-plus quotes show group totals only: no quantities.
-  const grouped = q.pricingMode === 'costPlus';
   const colQty = right - 150;
   const colAmt = right;
   doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(90);
@@ -69,14 +75,9 @@ export async function buildQuotePdf(p: Property, q: SavedQuote, s: Settings, ima
 
   doc.setFont('helvetica', 'normal').setFontSize(11).text(`Estimated time: ${fmtDays(q.workdays)}`, M, y);
   y += 18;
-  if (q.note) {
-    const lines = doc.splitTextToSize(q.note, right - M) as string[];
-    doc.text(lines, M, y);
-    y += lines.length * 14;
-  }
+  if (noteLines.length) doc.text(noteLines, M, y);
 
   // Footer
-  const H = doc.internal.pageSize.getHeight();
   doc.setFontSize(9).setTextColor(110).text(`${DISCLAIMER} Valid until ${validUntil(q, s)}.`, M, H - M);
   const footnote = quoteFootnote(q);
   if (footnote) doc.text(footnote, M, H - M - 13);

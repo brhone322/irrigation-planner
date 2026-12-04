@@ -1,8 +1,9 @@
-// Turns a property's quote draft into a frozen SavedQuote.
+// Turns a property's install or repair draft into a frozen SavedQuote.
 
 import { customerLines, estimateQuote } from './estimate';
 import { newId, quoteNumber, type Property, type SavedQuote } from './model';
 import { installQuote } from './pricing';
+import { draftTasks, repairQuote } from './repairs';
 import type { Settings } from './settings';
 
 type Priced = Pick<SavedQuote, 'pricingMode' | 'costPlus' | 'lineItems' | 'total' | 'laborHours' | 'workdays'>;
@@ -28,9 +29,30 @@ export function newSavedQuote(p: Property, s: Settings, note: string): SavedQuot
     id: newId(),
     number: quoteNumber(p),
     createdAt: new Date().toISOString(),
+    kind: 'install',
     choices: { zones, controller, backflow, rainSensor, permit },
     ...priced(p, s),
     detail: 'zones',
+    note,
+    design: structuredClone({ areas: p.areas, pins: p.pins }),
+  };
+}
+
+/** The problem pins' tasks plus his changes in the repair form, priced and frozen. */
+export function newRepairQuote(p: Property, s: Settings, note: string): SavedQuote {
+  const quote = repairQuote(draftTasks(p.pins, p.repairDraft, s), s, p.repairDraft?.optionOverrides);
+  const { lineItems, total, laborHours, workdays } = quote;
+  return {
+    id: newId(),
+    number: quoteNumber(p),
+    createdAt: new Date().toISOString(),
+    kind: 'repair',
+    repair: structuredClone({ quote, rules: s.estimating, labor: s.labor }),
+    lineItems: structuredClone(lineItems),
+    total,
+    laborHours,
+    workdays,
+    detail: 'full', // the problem spots are the point
     note,
     design: structuredClone({ areas: p.areas, pins: p.pins }),
   };

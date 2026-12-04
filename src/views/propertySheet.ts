@@ -1,6 +1,6 @@
 // Property panel: the tab bar and whichever tab is open.
 
-import type { Property, SavedQuote } from '../core/model';
+import type { Property, QuoteKind, SavedQuote } from '../core/model';
 import type { Settings } from '../core/settings';
 import { h } from '../dom';
 import { areasTab } from './areasTab';
@@ -14,7 +14,7 @@ export type Tab = 'summary' | 'areas' | 'pins' | 'quote' | 'visits' | 'details';
 
 export interface PropertySheetCallbacks extends PinsTabCallbacks, DetailsTabCallbacks {
   onTab(tab: Tab): void;
-  onCreateQuote(note: string): void;
+  onCreateQuote(kind: QuoteKind, note: string): void;
   onOpenQuote(q: SavedQuote): void;
   onShareParts(text: string): void;
 }
@@ -43,14 +43,15 @@ export function propertySheet(p: Property, data: PropertySheetData, cb: Property
   const body = h('div', { class: 'sheet-body' });
   if (tab === 'summary') body.append(summaryTab(p, zoningFor(p, settings)));
   if (tab === 'areas') body.append(areasTab(p, selectedId, cb));
-  if (tab === 'pins') body.append(pinsTab(p, selectedId, cb));
+  if (tab === 'pins') body.append(pinsTab(p, selectedId, settings.repairTasks, cb));
   if (tab === 'quote') {
     body.append(quoteTab(p, settings, zoningFor(p, settings).totalZones, {
       onDraftChange() {
         cb.save();
         cb.rerender();
       },
-      onCreate: (note) => cb.onCreateQuote(note),
+      onSwitchKind: () => cb.rerender(),
+      onCreate: (kind, note) => cb.onCreateQuote(kind, note),
       onOpen: (q) => cb.onOpenQuote(q),
       onShareParts: (text) => cb.onShareParts(text),
       onDelete(q) {

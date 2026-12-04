@@ -1,13 +1,14 @@
 // Quote tab (inside the property panel) and the full-screen quote page.
 
 import { chosenOptionId, quoteFootnote } from '../core/estimate';
-import type { Property, QuoteDetail, QuoteDraft, SavedQuote } from '../core/model';
+import { QUOTE_KIND_LABELS, type Property, type QuoteDetail, type QuoteDraft, type QuoteKind, type SavedQuote } from '../core/model';
 import type { ControllerChoice, InstallChoices } from '../core/pricing';
 import { formatMoney, installQuote } from '../core/pricing';
 import type { Settings } from '../core/settings';
 import { DISCLAIMER } from '../designImage';
 import { h } from '../dom';
 import { estimateSection } from './estimateSection';
+import { repairSection } from './repairSection';
 
 export function defaultDraft(suggestedZones: number): InstallChoices {
   return { zones: suggestedZones, controller: 'basic', backflow: true, rainSensor: true, permit: true };
@@ -29,15 +30,45 @@ export function fmtDate(iso: string): string {
 
 // ---------------- quote tab ----------------
 
+/** Quote lines that carry their own quantity (or none), so there is no Qty column. */
+export function hidesQty(q: SavedQuote): boolean {
+  return q.kind === 'repair' || q.pricingMode === 'costPlus';
+}
+
 export interface QuoteTabCallbacks {
   onDraftChange(): void; // save + re-render
-  onCreate(note: string): void;
+  onSwitchKind(): void; // re-render
+  onCreate(kind: QuoteKind, note: string): void;
   onOpen(q: SavedQuote): void;
   onDelete(q: SavedQuote): void;
   onShareParts(text: string): void;
 }
 
+/** Which form each property's Quote tab is showing. In memory only. */
+const shownKind = new Map<string, QuoteKind>();
+
 export function quoteTab(p: Property, s: Settings, suggestedZones: number, cb: QuoteTabCallbacks): HTMLElement {
+  const kind = shownKind.get(p.id) ?? 'install';
+  const seg = (k: QuoteKind) =>
+    h('button', {
+      class: `seg${kind === k ? ' active' : ''}`,
+      'aria-pressed': String(kind === k),
+      onclick: () => {
+        shownKind.set(p.id, k);
+        cb.onSwitchKind();
+      },
+    }, QUOTE_KIND_LABELS[k]);
+
+  return h('div', {},
+    h('div', { class: 'segmented kind-switch' }, seg('install'), seg('repair')),
+    kind === 'repair'
+      ? repairSection(p, s, { onDraftChange: () => cb.onDraftChange(), onCreate: (note) => cb.onCreate('repair', note) })
+      : installForm(p, s, suggestedZones, cb),
+    quoteList(p, cb),
+  );
+}
+
+function installForm(p: Property, s: Settings, suggestedZones: number, cb: QuoteTabCallbacks): HTMLElement {
   const draft: QuoteDraft = (p.quoteDraft ??= defaultDraft(suggestedZones));
 
   const check = (label: string, key: 'backflow' | 'rainSensor' | 'permit') =>
@@ -86,14 +117,19 @@ export function quoteTab(p: Property, s: Settings, suggestedZones: number, cb: Q
     h('button', {
       class: 'btn primary wide',
       disabled: pricing.empty,
-      onclick: () => cb.onCreate(note.value.trim()),
+      onclick: () => cb.onCreate('install', note.value.trim()),
     }, 'Create quote'),
+  );
+}
+
+function quoteList(p: Property, cb: QuoteTabCallbacks): HTMLElement {
+  return h('div', {},
     p.quotes.length > 0 && h('h3', {}, 'Quotes'),
     [...p.quotes].reverse().map((sq) =>
       h('div', { class: 'card row space' },
         h('div', { class: 'grow', onclick: () => cb.onOpen(sq), style: 'cursor:pointer' },
           h('div', { class: 'card-title' }, `#${sq.number} · ${formatMoney(sq.total)}`),
-          h('div', { class: 'muted' }, fmtDate(sq.createdAt)),
+          h('div', { class: 'muted' }, `${QUOTE_KIND_LABELS[sq.kind]} · ${fmtDate(sq.createdAt)}`),
         ),
         h('button', { class: 'btn small', onclick: () => cb.onOpen(sq) }, 'Open'),
         h('button', { class: 'btn small danger', onclick: () => confirm(`Delete quote #${sq.number}?`) && cb.onDelete(sq) }, 'Delete'),
@@ -151,7 +187,7 @@ function controllerPicker(draft: QuoteDraft, s: Settings, onChange: () => void):
   );
 }
 
-/** Cost-plus quotes show group totals only, so they have no quantity column. */
+/** Cost-plus (group totals) and repair ("Task ×2") quotes have no quantity column. */
 function lineItemTable(items: SavedQuote['lineItems'], total: number, grouped = false): HTMLElement {
   return h('table', { class: 'lines' },
     h('thead', {}, h('tr', {}, h('th', {}, 'Item'), !grouped && h('th', { class: 'num' }, 'Qty'), h('th', { class: 'num' }, 'Amount'))),
@@ -173,6 +209,7 @@ function lineItemTable(items: SavedQuote['lineItems'], total: number, grouped = 
 export interface QuotePageCallbacks {
   onDetailChange(detail: QuoteDetail): void;
   onShare(): void;
+  onLogVisit(): void;
 }
 
 /** `image` is filled in asynchronously by the caller once rendered. */
@@ -186,6 +223,7 @@ export function quotePage(p: Property, q: SavedQuote, s: Settings, image: HTMLEl
       h('div', { class: 'segmented' }, seg('zones', 'Zones only'), seg('full', 'Full detail')),
       h('button', { class: 'btn primary', onclick: cb.onShare }, 'Share PDF'),
     ),
+    h('button', { class: 'btn wide no-print', onclick: cb.onLogVisit }, 'Log visit'),
     h('p', { class: 'muted no-print' },
       q.detail === 'zones'
         ? 'Customer sees zones, controller, backflow and rain sensor. Valves and notes stay private.'
@@ -209,7 +247,7 @@ export function quotePage(p: Property, q: SavedQuote, s: Settings, image: HTMLEl
         p.phone && h('div', {}, p.phone),
       ),
       image,
-      lineItemTable(q.lineItems, q.total, q.pricingMode === 'costPlus'),
+      lineItemTable(q.lineItems, q.total, hidesQty(q)),
       h('p', { class: 'estimate' }, `Estimated time: ${fmtDays(q.workdays)}`),
       q.note && h('p', {}, q.note),
       footnote && h('p', { class: 'muted small' }, footnote),

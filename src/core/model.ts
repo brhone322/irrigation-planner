@@ -5,9 +5,10 @@ import type { PartGroup, PartTypeId } from './catalog';
 import type { Estimate } from './estimate';
 import type { LatLng } from './geo';
 import type { InstallChoices, LineItem } from './pricing';
+import type { RepairQuote } from './repairs';
 import type { EstimatingRules, HeadType, PricingMode, Settings } from './settings';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export type PinKind = 'controller' | 'valve' | 'backflow' | 'rainSensor' | 'waterSource' | 'problem' | 'other';
 
@@ -38,6 +39,14 @@ export interface Pin {
   kind: PinKind;
   position: LatLng;
   note: string;
+  /** Repair work needed here. Only offered on problem spots. */
+  tasks?: RepairTask[];
+}
+
+/** A repair task template (from Settings) and how many of it. */
+export interface RepairTask {
+  templateId: string;
+  qty: number;
 }
 
 export type Surface = 'turf' | 'bed';
@@ -90,6 +99,18 @@ export interface QuoteDraft extends InstallChoices {
   customLines?: CustomLine[];
 }
 
+/** The repair form. The task list itself follows the problem pins. */
+export interface RepairDraft {
+  /** Per template id: how many he added (or took off) on top of the pins' tasks. */
+  adjustments?: Record<string, number>;
+  /** Catalog options picked for this quote instead of the default. */
+  optionOverrides?: Partial<Record<PartTypeId, string>>;
+}
+
+export type QuoteKind = 'install' | 'repair';
+
+export const QUOTE_KIND_LABELS: Record<QuoteKind, string> = { install: 'Install', repair: 'Repair' };
+
 export interface Property {
   schemaVersion: number;
   id: string;
@@ -105,6 +126,7 @@ export interface Property {
   areas: Area[];
   /** The quote form as he left it, so it survives switching tabs or apps. */
   quoteDraft?: QuoteDraft;
+  repairDraft?: RepairDraft;
   quotes: SavedQuote[];
   /** In the order they were logged; sort with visitsNewestFirst. */
   visits: Visit[];
@@ -126,11 +148,16 @@ export interface SavedQuote {
   id: string;
   number: string;
   createdAt: string;
-  choices: InstallChoices;
-  pricingMode: PricingMode;
+  kind: QuoteKind;
+  /** Install quotes only. */
+  choices?: InstallChoices;
+  /** Install quotes only. */
+  pricingMode?: PricingMode;
   /** Cost-plus only: the parts, rules and group prices behind the line items. */
   costPlus?: { estimate: Estimate; rules: EstimatingRules; labor: Settings['labor'] };
-  /** What the customer sees: priced items, or group totals for cost-plus. */
+  /** Repair quotes only: the tasks, parts and rates behind the line items. */
+  repair?: { quote: RepairQuote; rules: EstimatingRules; labor: Settings['labor'] };
+  /** What the customer sees: priced items or tasks, or group totals for cost-plus. */
   lineItems: LineItem[];
   total: number; // cents
   laborHours: number;
@@ -181,6 +208,10 @@ export function migrateProperty(raw: Property): Property {
   if ((p.schemaVersion ?? 1) < 4) {
     // Every quote saved before cost-plus pricing was flat per zone.
     p.quotes = (p.quotes ?? []).map((q) => ({ ...q, pricingMode: q.pricingMode ?? 'perZone' }));
+  }
+  if ((p.schemaVersion ?? 1) < 5) {
+    // Only install quotes existed before. Pins simply have no tasks yet.
+    p.quotes = (p.quotes ?? []).map((q) => ({ ...q, kind: q.kind ?? 'install' }));
   }
   p.schemaVersion = SCHEMA_VERSION;
   return p;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, withDefaults } from './settings';
-import { formatMoney, installQuote, repairQuote } from './pricing';
+import { formatMoney, installQuote } from './pricing';
 
 describe('installQuote', () => {
   it('prices zones plus selected add-ons', () => {
@@ -32,13 +32,6 @@ describe('installQuote', () => {
     const q = installQuote({ zones: 0, controller: 'basic', backflow: false, rainSensor: false, permit: false }, DEFAULT_SETTINGS);
     expect(q.lineItems).toHaveLength(1);
     expect(q.total).toBe(250_00);
-  });
-});
-
-describe('repairQuote', () => {
-  it('always includes the service call', () => {
-    const q = repairQuote({ headReplacements: 3, valveRebuilds: 1 }, DEFAULT_SETTINGS);
-    expect(q.total).toBe(85_00 + 3 * 35_00 + 120_00);
   });
 });
 
