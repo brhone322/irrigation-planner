@@ -18,8 +18,8 @@ Statuses: `todo` · `doing` · `PR open` · `done` · `blocked` · `needs you`
 | 1.2 | Backup export / import (JSON) | done | Haiku | 0.4 | `src/store.ts`, settings view |
 | — | **Stop: ask the owner before continuing** | | | | |
 | 2.2 | Visit log | done | Sonnet | 0.4 | model, store, new view |
-| P1 | Parts list v1 — [spec](docs/specs/parts-list.md) | PR open | Sonnet | 0.4 | `src/core/`, quote + settings views |
-| 2.1 | Repair quotes — [spec](docs/specs/repair-quotes.md) | todo | Sonnet | P1, 2.2 | `src/core/`, quote view, pins |
+| P1 | Parts list v1 — [spec](docs/specs/parts-list.md) | done | Sonnet | 0.4 | `src/core/`, quote + settings views |
+| 2.1 | Repair quotes — [spec](docs/specs/repair-quotes.md) | done | Sonnet | P1, 2.2 | `src/core/`, quote view, pins |
 | — | **Demo for the installer** | | | | |
 | 2.3 | GPS-pinned photos | later | Sonnet | Drive or backup | |
 | 2.4 | Business logo on quotes | later | Haiku | | |

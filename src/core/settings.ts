@@ -3,6 +3,7 @@
 // overwritten by the installer on the Settings screen.
 
 import { DEFAULT_CATALOG, mergeCatalog, type Catalog } from './catalog';
+import { DEFAULT_REPAIR_TASKS, type RepairTaskTemplate } from './repairs';
 
 /** Cost-plus: labor + parts with markup. Per zone: one flat price per zone. */
 export type PricingMode = 'costPlus' | 'perZone';
@@ -55,8 +56,6 @@ export interface Settings {
     rainSensor: number;
     permit: number;
     serviceCall: number;
-    headReplacement: number;
-    valveRebuild: number;
   };
   labor: {
     hoursPerZone: number;
@@ -67,6 +66,8 @@ export interface Settings {
   pricingMode: PricingMode;
   estimating: EstimatingRules;
   catalog: Catalog;
+  /** What repair quotes are built from. */
+  repairTasks: RepairTaskTemplate[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -82,8 +83,6 @@ export const DEFAULT_SETTINGS: Settings = {
     rainSensor: 125_00,
     permit: 150_00,
     serviceCall: 85_00,
-    headReplacement: 35_00,
-    valveRebuild: 120_00,
   },
   labor: {
     hoursPerZone: 3.5,
@@ -115,6 +114,7 @@ export const DEFAULT_SETTINGS: Settings = {
     markupPercent: 30,
   },
   catalog: DEFAULT_CATALOG,
+  repairTasks: DEFAULT_REPAIR_TASKS,
 };
 
 /** Merge saved settings over defaults so new fields added later get defaults. */
@@ -136,5 +136,7 @@ export function withDefaults(saved: Partial<Settings> | undefined): Settings {
     pricingMode: saved.pricingMode ?? d.pricingMode,
     estimating: { ...d.estimating, ...saved.estimating },
     catalog: mergeCatalog(saved.catalog),
+    // His list replaces the defaults, so deleted tasks stay deleted.
+    repairTasks: structuredClone(saved.repairTasks ?? d.repairTasks),
   };
 }

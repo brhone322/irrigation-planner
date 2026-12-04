@@ -64,6 +64,6 @@ describe('newSavedQuote', () => {
     const old = { number: '1', lineItems: [{ label: 'Zone', qty: 2, unitPrice: 5, total: 10 }], total: 10 };
     const stored = { schemaVersion: 3, quotes: [old], visits: [] } as unknown as Property;
 
-    expect(migrateProperty(stored).quotes).toEqual([{ ...old, pricingMode: 'perZone' }]);
+    expect(migrateProperty(stored).quotes).toEqual([{ ...old, pricingMode: 'perZone', kind: 'install' }]);
   });
 });

@@ -56,20 +56,6 @@ export function installQuote(choices: InstallChoices, s: Settings): Quote {
   };
 }
 
-export interface RepairChoices {
-  headReplacements: number;
-  valveRebuilds: number;
-}
-
-/** Repair quotes: service-call fee plus price-list items. Labor time not estimated yet. */
-export function repairQuote(choices: RepairChoices, s: Settings): Omit<Quote, 'laborHours' | 'workdays'> {
-  const p = s.prices;
-  const items: LineItem[] = [item('Service call', 1, p.serviceCall)];
-  if (choices.headReplacements > 0) items.push(item('Head replacement', choices.headReplacements, p.headReplacement));
-  if (choices.valveRebuilds > 0) items.push(item('Valve rebuild', choices.valveRebuilds, p.valveRebuild));
-  return { lineItems: items, total: items.reduce((sum, i) => sum + i.total, 0) };
-}
-
 export function formatMoney(cents: number): string {
   return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 }
