@@ -59,34 +59,27 @@ src/geocode.ts Address search (OpenStreetMap Nominatim)
 
 ## External services
 
-- **Imagery:** Esri World Imagery tiles, used keyless for the demo. Before real
-  use, create a free ArcGIS Location Platform account, make an API key limited
-  to the site's URL, and add `?token=` to the tile URL in `map.ts`. Keep the
-  Esri attribution visible.
+- **Imagery:** Esri World Imagery tiles, keyless today. Esri says production
+  use needs a free ArcGIS Location Platform API key (roadmap 0.5 makes it an
+  optional setting). Keep the Esri attribution visible.
 - **Address search:** Nominatim. Policy: ≤1 request/second, no search-as-you-type,
   keep the OSM attribution. We only search on submit.
 
-## Status and roadmap
+## Status, roadmap and workflow
 
-Done (weekend 1): address search, properties list, pins, area tracing with
-square footage, editing, zone suggestion summary, on-device storage, home-screen
-install (manifest + icons).
+Built so far: properties on satellite imagery, pins, area tracing, zone
+suggestions, settings, install quotes with a design-overlay image and PDF,
+on-device storage, home-screen install, wide-screen sidebar. The PDF is built
+as soon as the quote page opens, because iOS rejects `navigator.share()` if
+too much time passes after the tap.
 
-Done (weekend 2): Settings screen (business info, prices, labor, zone rules);
-Quote tab (zones prefilled from the suggestion, controller/add-ons, live total
-and workdays); saved quotes with frozen prices and design; quote page with the
-design overlay image (zones-only / full-detail toggle, disclaimer, Esri
-attribution); one-page PDF shared via the phone's share sheet (download on
-desktop). The PDF is built as soon as the quote page opens, because iOS rejects
-`navigator.share()` if too much time passes after the tap.
-
-Next: test on a real iPhone (tracing by finger, share sheet, home-screen
-storage). Then Google Drive sync (local-first; `drive.file` scope; one JSON
-file per property + photos) before any real customer data. Then GPS-pinned
-photos (check iOS keeps location data on upload), repair quote UI (math
-already in `repairQuote`), visit log, good/better/best options, business logo
-on quotes. AI (his own API key, monthly cap, button-triggered only):
-voice-to-quote, photo analysis, lawn auto-detection.
+- **What to build next:** `ROADMAP.md` (feature table, specs, statuses).
+  Larger specs live in `docs/specs/`.
+- **How work is run:** `docs/orchestrator.md` (orchestrator, worker briefs,
+  reviewer, model choice).
+- **Git:** never commit to `main`. Each item gets a `feat/<id>-<slug>`
+  branch and a PR; CI must pass; the owner merges. Merging to `main` deploys
+  to GitHub Pages within about a minute.
 
 ## iPhone notes
 
@@ -94,5 +87,5 @@ voice-to-quote, photo analysis, lawn auto-detection.
   **added to the home screen**. The home-screen app keeps its storage apart from
   Safari, so install first, then enter data. The app calls
   `navigator.storage.persist()` on start.
-- Until Drive sync exists, data lives only on that one device. Don't enter
-  real customers yet.
+- Until Drive sync exists, data lives only on that one device. The JSON
+  backup (roadmap 1.2) is the safety net.
