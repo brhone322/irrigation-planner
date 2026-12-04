@@ -2,6 +2,7 @@
 
 import type { LatLng } from '../core/geo';
 import { propertyTitle, type Property } from '../core/model';
+import { formatVisitDate, lastVisitDate } from '../core/visits';
 import { h } from '../dom';
 import type { GeocodeResult } from '../geocode';
 
@@ -38,13 +39,15 @@ export function homeSheet(results: GeocodeResult[], properties: Promise<Property
   void properties.then((props) => {
     list.replaceChildren(
       ...(props.length
-        ? props.map((p) =>
-            h('a', { class: 'card link', href: `#/p/${p.id}` },
+        ? props.map((p) => {
+            const lastVisit = lastVisitDate(p.visits);
+            return h('a', { class: 'card link', href: `#/p/${p.id}` },
               h('div', { class: 'card-title' }, propertyTitle(p)),
               h('div', { class: 'muted' },
                 [p.customerName ? p.address : '', `${p.areas.length} areas · ${p.pins.length} pins`].filter(Boolean).join(' · ')),
-            ),
-          )
+              lastVisit && h('div', { class: 'muted' }, `Last visit: ${formatVisitDate(lastVisit)}`),
+            );
+          })
         : [h('p', { class: 'muted' }, 'No properties yet. Search an address above, then tap “Start property here”.')]),
     );
   });
