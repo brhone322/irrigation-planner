@@ -248,14 +248,23 @@ function propertyCallbacks(p: Property): PropertySheetCallbacks {
 function showSettings(): void {
   showPage('Settings', '#/', settingsPage(
     state.settings,
-    () => void store.saveSettings(state.settings),
+    () => {
+      void store.saveSettings(state.settings);
+      applyImageryKey();
+    },
     () => {
       state.settings = defaultSettingsCopy();
       void store.saveSettings(state.settings);
+      applyImageryKey();
       showSettings();
       toast('Settings reset to defaults');
     },
   ));
+}
+
+function applyImageryKey(): void {
+  mapView.setImageryKey(state.settings.imageryApiKey, () =>
+    toast('Esri key was rejected, so the map is using keyless imagery. Check the key in Settings.'));
 }
 
 function showQuote(p: Property, q: SavedQuote): void {
@@ -315,6 +324,7 @@ async function route(): Promise<void> {
 
 async function start(): Promise<void> {
   state.settings = await store.getSettings();
+  applyImageryKey();
   void requestPersistentStorage();
   window.addEventListener('hashchange', () => void route());
   await route();

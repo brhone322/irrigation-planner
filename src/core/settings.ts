@@ -18,6 +18,8 @@ export interface Settings {
   businessPhone: string;
   /** Shown on quotes: "Valid for N days". */
   quoteValidDays: number;
+  /** Optional ArcGIS Location Platform key for Esri imagery. Blank = keyless. */
+  imageryApiKey: string;
   /** All prices are whole cents to avoid floating-point money. */
   prices: {
     perZone: number;
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   businessName: 'Your Irrigation Co.',
   businessPhone: '',
   quoteValidDays: 30,
+  imageryApiKey: '',
   prices: {
     perZone: 650_00,
     controllerBasic: 250_00,
@@ -73,6 +76,7 @@ export function withDefaults(saved: Partial<Settings> | undefined): Settings {
     businessName: saved.businessName ?? d.businessName,
     businessPhone: saved.businessPhone ?? d.businessPhone,
     quoteValidDays: saved.quoteValidDays ?? d.quoteValidDays,
+    imageryApiKey: saved.imageryApiKey ?? d.imageryApiKey,
     prices: { ...d.prices, ...saved.prices },
     labor: { ...d.labor, ...saved.labor },
     zoneRules: {

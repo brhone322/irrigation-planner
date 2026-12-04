@@ -10,7 +10,13 @@ import type { LatLng } from './core/geo';
 import { polygonAreaSqft } from './core/geo';
 import type { Area, Property } from './core/model';
 import { HEAD_COLORS, pinKindInfo } from './core/model';
-import { IMAGERY_ATTRIBUTION, IMAGERY_MAX_NATIVE_ZOOM, IMAGERY_URL } from './imagery';
+import {
+  IMAGERY_ATTRIBUTION,
+  IMAGERY_MAX_NATIVE_ZOOM,
+  imageryFallbackDecision,
+  imageryUrl,
+  networkReachable,
+} from './imagery';
 
 
 const FLORIDA: L.LatLngExpression = [27.9, -82.4];
@@ -36,22 +42,65 @@ export class MapView {
   private readonly propertyLayer = L.layerGroup();
   private readonly areaLayers = new Map<string, L.Polygon>();
   private cancelMode: (() => void) | null = null;
+  private imagery: L.TileLayer | null = null;
+  private imageryKey: string | null = null;
 
   constructor(el: HTMLElement) {
     this.map = L.map(el, { zoomControl: false, maxZoom: 22 }).setView(FLORIDA, 7);
     L.control.zoom({ position: 'topright' }).addTo(this.map);
 
-    // Esri World Imagery. Keyless use is fine for a demo; for real use,
-    // register a free ArcGIS Location Platform key (see CLAUDE.md).
-    L.tileLayer(IMAGERY_URL, {
+    this.setImageryKey('');
+
+    this.map.pm.setGlobalOptions({ snappable: true, snapDistance: 20 });
+    this.propertyLayer.addTo(this.map);
+  }
+
+  /**
+   * Switch the satellite layer to the keyed Esri endpoint (blank = keyless).
+   * If the keyed layer keeps failing with no tile ever loaded while the network
+   * is up (a bad key), it falls back to keyless imagery and calls `onFallback`.
+   * Offline or weak signal does not count, and the same key is retried on the
+   * next call here (or after a reload).
+   */
+  setImageryKey(key: string, onFallback?: () => void): void {
+    const trimmed = key.trim();
+    if (trimmed === this.imageryKey) return;
+    this.imageryKey = trimmed;
+    this.useImagery(trimmed, onFallback);
+  }
+
+  private useImagery(key: string, onFallback?: () => void): void {
+    this.imagery?.remove();
+    const stats = { loads: 0, errors: 0, probing: false };
+    const layer = L.tileLayer(imageryUrl(key), {
       maxNativeZoom: IMAGERY_MAX_NATIVE_ZOOM,
       maxZoom: 22,
       crossOrigin: true, // same CORS mode as the quote image, so tiles are shared in cache
       attribution: `${IMAGERY_ATTRIBUTION} | Search © OpenStreetMap`,
-    }).addTo(this.map);
-
-    this.map.pm.setGlobalOptions({ snappable: true, snapDistance: 20 });
-    this.propertyLayer.addTo(this.map);
+    });
+    layer.on('tileload', () => {
+      if (key && layer === this.imagery) stats.loads++;
+    });
+    layer.on('tileerror', () => {
+      // Only the current keyed layer counts; keyless and replaced layers are ignored.
+      if (!key || layer !== this.imagery) return;
+      stats.errors++;
+      if (imageryFallbackDecision(stats) !== 'check' || stats.probing) return;
+      stats.probing = true;
+      void networkReachable().then((networkUp) => {
+        stats.probing = false;
+        if (layer !== this.imagery) return;
+        if (imageryFallbackDecision({ ...stats, networkUp }) === 'fallback') {
+          this.imageryKey = null; // so the same key can be tried again later
+          this.useImagery('', onFallback);
+          onFallback?.();
+        } else {
+          stats.errors = 0; // offline or weak signal: look again after the next few errors
+        }
+      });
+    });
+    layer.addTo(this.map);
+    this.imagery = layer;
   }
 
   center(): LatLng {
