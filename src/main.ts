@@ -17,11 +17,13 @@ import { $, toast } from './dom';
 import type { GeocodeResult } from './geocode';
 import { geocode } from './geocode';
 import { MapView } from './map';
+import { exportBackup, importBackup } from './backup';
 import { requestPersistentStorage, store } from './store';
 import { homeSheet } from './views/home';
 import { hidePage, showPage } from './views/page';
 import { propertySheet, type PropertySheetCallbacks, type Tab } from './views/propertySheet';
 import { quoteScreen } from './views/quoteScreen';
+import { backupSection } from './views/backup';
 import { defaultSettingsCopy, settingsPage } from './views/settings';
 import { sheetFrame } from './views/sheet';
 import { mapTools, type Mode } from './views/tools';
@@ -245,7 +247,8 @@ function propertyCallbacks(p: Property): PropertySheetCallbacks {
 
 // ---------- full-screen pages (settings, quote) ----------
 
-function showSettings(): void {
+async function showSettings(): Promise<void> {
+  const [lastBackupAt, properties] = await Promise.all([store.getLastBackupAt(), store.listProperties()]);
   showPage('Settings', '#/', settingsPage(
     state.settings,
     () => {
@@ -256,9 +259,39 @@ function showSettings(): void {
       state.settings = defaultSettingsCopy();
       void store.saveSettings(state.settings);
       applyImageryKey();
-      showSettings();
+      void showSettings();
       toast('Settings reset to defaults');
     },
+    backupSection({
+      lastBackupAt,
+      propertyCount: properties.length,
+      onExport: async () => {
+        try {
+          const result = await exportBackup();
+          if (result === 'downloaded') toast('Backup downloaded');
+          if (result !== 'cancelled') void showSettings();
+        } catch (err) {
+          toast(`Backup failed: ${(err as Error).message}`);
+        }
+      },
+      onImport: async (file) => {
+        try {
+          const s = await importBackup(file, () => confirm(
+            'This backup has different business settings and prices. Replace yours with them? Quotes already sent keep their prices.',
+          ));
+          if (s.settingsReplaced) {
+            state.settings = await store.getSettings();
+            applyImageryKey();
+          }
+          toast(s.imported === 0
+            ? 'Nothing new to import'
+            : `Imported ${s.imported} ${s.imported === 1 ? 'property' : 'properties'} (${s.updated} updated)`);
+          void showSettings();
+        } catch (err) {
+          toast((err as Error).message);
+        }
+      },
+    }),
   ));
 }
 
@@ -284,7 +317,7 @@ async function route(): Promise<void> {
   hidePage();
 
   if (location.hash === '#/settings') {
-    showSettings();
+    await showSettings();
     return;
   }
 

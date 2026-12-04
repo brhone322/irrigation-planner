@@ -79,7 +79,7 @@ const SECTIONS: { title: string; note?: string; fields: FieldDef[] }[] = [
   },
 ];
 
-export function settingsPage(settings: Settings, onChange: () => void, onReset: () => void): HTMLElement {
+export function settingsPage(settings: Settings, onChange: () => void, onReset: () => void, backup: HTMLElement): HTMLElement {
   const input = (f: FieldDef): HTMLElement[] => {
     const raw = f.get(settings);
     const el = h('input', {
@@ -121,6 +121,7 @@ export function settingsPage(settings: Settings, onChange: () => void, onReset: 
         sec.fields.flatMap(input),
       ),
     ),
+    backup,
     h('button', {
       class: 'btn danger',
       onclick: () => {

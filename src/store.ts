@@ -14,9 +14,13 @@ export interface Store {
   listProperties(): Promise<Property[]>;
   getProperty(id: string): Promise<Property | undefined>;
   saveProperty(p: Property): Promise<void>;
+  /** Write a property exactly as given (keeps its updatedAt). For backup import only. */
+  restoreProperty(p: Property): Promise<void>;
   deleteProperty(id: string): Promise<void>;
   getSettings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;
+  getLastBackupAt(): Promise<string | undefined>;
+  setLastBackupAt(iso: string): Promise<void>;
 }
 
 const db = createStore('irrigation-planner', 'kv');
@@ -39,11 +43,16 @@ export const store: Store = {
     p.updatedAt = new Date().toISOString();
     await set(PROP_PREFIX + p.id, p, db);
   },
+  async restoreProperty(p) {
+    await set(PROP_PREFIX + p.id, p, db);
+  },
   deleteProperty: (id) => del(PROP_PREFIX + id, db),
   async getSettings() {
     return withDefaults(await get<Partial<Settings>>('settings', db));
   },
   saveSettings: (s) => set('settings', s, db),
+  getLastBackupAt: () => get<string>('lastBackupAt', db),
+  setLastBackupAt: (iso) => set('lastBackupAt', iso, db),
 };
 
 /**

@@ -85,23 +85,3 @@ export function quoteFileName(p: Property, q: SavedQuote): string {
   return `Quote ${q.number} - ${who}.pdf`;
 }
 
-/** Share sheet on phones (text/email/AirDrop); download elsewhere. */
-export async function sharePdf(blob: Blob, fileName: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const file = new File([blob], fileName, { type: 'application/pdf' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: fileName });
-      return 'shared';
-    } catch (err) {
-      if ((err as Error).name === 'AbortError') return 'cancelled';
-      // Fall through to download if sharing fails for another reason.
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return 'downloaded';
-}
